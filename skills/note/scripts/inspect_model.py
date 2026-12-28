@@ -4,20 +4,31 @@ import json
 from pathlib import Path
 import sys
 
-from model_tools import config_reader, mermaid_renderer, module_tree, source_parser
+from model_tools import config_reader, mermaid_renderer, module_tree, source_flow, source_parser
 
 
 def inspect(a):
     path = a.path.resolve(strict=True)
+    if (a.entry or a.allow_partial) and path.suffix != '.py':
+        raise ValueError('--entry and --allow-partial require a Python source file')
     if path.suffix == '.pt2':
         if not a.netron or a.module or a.shapes or a.export or a.fx:
             raise ValueError('Existing .pt2 supports --netron only')
         return {'source':str(path), 'evidence':'existing graph'}, path
     run = a.shapes or a.export or a.fx or a.netron
     if path.suffix == '.py':
-        if run or a.module:
+        if run:
             raise ValueError('Python files are static-only')
-        return source_parser.parse(path), None
+        if a.entry:
+            if a.tree or a.module:
+                raise ValueError('Choose --entry or a structure inspection for Python source')
+            chart, omission = source_flow.read_flow(path, a.entry, allow_partial=a.allow_partial)
+            data = dict(source=str(path), entry=a.entry, evidence=source_flow.EVIDENCE,
+                        mermaid=source_flow.render(chart, omission, a.max_nodes))
+            if omission:
+                data['omitted_source'] = omission
+            return data, None
+        return source_parser.parse(path, allow_partial=a.allow_partial, module=a.module), None
     data = config_reader.metadata(path)
     if not (a.tree or a.mermaid or a.module or run or a.weights):
         return data, None
@@ -69,14 +80,26 @@ def main():
     p.add_argument('--module', default='')
     p.add_argument('--expand', type=int, default=0)
     p.add_argument('--inputs', type=Path)
+    p.add_argument('--entry', help='Draw static Python control flow for a qualified function or method')
+    p.add_argument('--max-nodes', type=int, default=250, help='Maximum number of nodes with --entry')
+    p.add_argument('--allow-partial', action='store_true',
+                   help='Recover a syntactically valid Python prefix if parsing fails')
     a = p.parse_args()
+    if a.max_nodes < 1:
+        p.error('--max-nodes must be positive')
     data, viewer = inspect(a)
     outputs = {}
-    if a.mermaid and 'modules' not in data:
-        raise ValueError('This input has no verified module tree')
-    if a.mermaid:
+    if a.entry:
+        output_graph = 'flow.mmd'
+        outputs[output_graph] = data.pop('mermaid')
+    elif a.mermaid:
+        if 'modules' not in data:
+            raise ValueError('This input has no verified module tree')
+        output_graph = 'tree.mmd'
         outputs['tree.mmd'] = mermaid_renderer.render(data)
-    if a.json or not a.mermaid or a.shapes or a.fx:
+    else:
+        output_graph = None
+    if a.json or not output_graph or a.shapes or a.fx:
         outputs['structure.json'] = json.dumps(data, ensure_ascii=False, indent=2)
     if a.out:
         a.out.mkdir(parents=True, exist_ok=True)
@@ -87,18 +110,19 @@ def main():
             with (a.out/name).open('x', encoding='utf-8') as f:
                 f.write(content+'\n')
             print(a.out/name)
-    elif a.json and a.mermaid:
-        data['mermaid'] = outputs['tree.mmd']
+    elif a.json and output_graph:
+        data['mermaid'] = outputs[output_graph]
         print(json.dumps(data, ensure_ascii=False, indent=2))
     elif not viewer or a.json:
         print('\n'.join(outputs.values()))
     if viewer:
         from model_tools.netron_viewer import view
         view(viewer)
-    if data.get('unresolved'):
+    if data.get('omitted_source'):
+        print(source_parser.partial_notice(data['omitted_source']), file=sys.stderr)
+    if a.fx and data.get('unresolved'):
         print('Unresolved:', data['unresolved'], file=sys.stderr)
-        if a.fx:
-            return 1
+        return 1
     return 0
 
 

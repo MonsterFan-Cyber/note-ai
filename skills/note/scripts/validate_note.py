@@ -1,10 +1,13 @@
-"""Read-only Markdown note structure and relative link validator."""
+"""Read-only Markdown note structure, links and optional formula validation."""
 import argparse
 import datetime
 from pathlib import Path
 import re
 import sys
 from urllib.parse import unquote, urlsplit
+
+from model_tools.mermaid_renderer import PALETTE
+from note_math import check_formulas
 
 
 PAPER_INFO_HEADING = '## 论文信息'
@@ -22,13 +25,15 @@ SOURCE_LINE_REFERENCE = re.compile(
 )
 
 
-def body(lines, *, include_mermaid=False):
+def body(lines, *, include_mermaid=False, diagrams=None):
     fence = None
     mermaid = False
     for i, line in enumerate(lines, 1):
         if fence:
             if re.fullmatch(r' {0,3}'+fence[0]+'{'+str(len(fence))+r',}\s*', line):
                 fence = None
+            elif mermaid and diagrams is not None:
+                diagrams[start].append(line)
             elif include_mermaid and mermaid:
                 yield i, line
             continue
@@ -36,6 +41,9 @@ def body(lines, *, include_mermaid=False):
         if match:
             fence = match[1]
             mermaid = line[match.end():].strip() == 'mermaid'
+            if mermaid and diagrams is not None:
+                start = i
+                diagrams[start] = []
         else:
             yield i, line
     if fence:
@@ -69,6 +77,55 @@ def ai_src_execution_headings(note_headings, fail):
             continue
         fixed.append((number, heading))
     return fixed
+
+
+def check_source_diagrams(rows, headings, diagrams, version, fail):
+    palette = dict(PALETTE.values())
+    if version == 8:
+        chart_headings = ('### 2.1 子模块与依赖', '### 3.1 执行路径概览')
+        shape_heading = chart_headings[-1]
+    else:
+        chart_headings = ('### 2.1 模块依赖关系', '### 2.2 前向计算图')
+        shape_heading = '### 2.3 数据流维度变化总览'
+    required_charts = set()
+    for (start, heading), (stop, _) in zip(headings, headings[1:]):
+        if heading not in chart_headings and heading != shape_heading:
+            continue
+        section = [line.strip() for i, line in rows if start < i < stop]
+        tables = [line for line in section if line.startswith('|')]
+        if heading in chart_headings:
+            charts = [i for i in diagrams if start < i < stop]
+            required_charts.update(charts)
+            if not charts and not (len(tables) >= 3 and any('绘图限制' in line for line in section)):
+                fail(start, '缺少 Mermaid 图或绘图限制及替代表')
+        if heading == shape_heading:
+            shape_header = r'\|\s*阶段\s*\|\s*形状变化\s*\|\s*说明\s*\|'
+            if version == 8:
+                has_shapes = len(tables) >= 3 and any(re.fullmatch(shape_header, line) for line in tables)
+            else:
+                has_shapes = any(
+                    re.fullmatch(shape_header, header)
+                    and re.fullmatch(r'\|(?:\s*:?-{3,}:?\s*\|){3}', separator)
+                    and re.fullmatch(r'\|(?:\s*[^|\s][^|]*\|){3}', row)
+                    for header, separator, row in zip(section, section[1:], section[2:])
+                )
+            if not has_shapes:
+                fail(start, '缺少维度变化表')
+    for number, lines in diagrams.items():
+        chart = '\n'.join(lines)
+        if not re.search(r'(?m)^\s*(flowchart|graph)\s', chart):
+            if number in required_charts:
+                fail(number, '需要 Mermaid 流程图')
+            continue
+        styles = {}
+        for name, fill, stroke in re.findall(
+                r'classDef\s+([\w-]+)\s+fill:(#\w+),\s*stroke:(#\w+),\s*color:#fff\b',
+                chart, re.I):
+            if palette.get(fill.upper()) == stroke.upper():
+                styles[name] = fill.upper()
+        nodes = re.findall(r'[\w-]+(?:\["[^"]*"\]|\{"[^"]*"\}|\("[^"]*"\))(?:[:]{3}([\w-]+))?', chart)
+        if not nodes or any(name not in styles for name in nodes) or len(set(styles.values())) > 5:
+            fail(number, '检查 Mermaid 节点配色、classDef 和 ::: 类别绑定')
 
 
 def relative_links(line):
@@ -142,6 +199,19 @@ def validate(a):
     if type(supplied_version) is not int or not 1 <= supplied_version <= version:
         fail(2, f'Expected template_version={version}')
         return errors
+    default_ai_src = not a.outline and a.template.stem == 'ai-src'
+    default_ai_paper = not a.outline and a.template.stem == 'ai-paper'
+    needs_retired_outline = (
+        default_ai_src and (supplied_version <= 3 < version or supplied_version <= 8 < version)
+        or default_ai_paper and supplied_version <= 4 and supplied_version < version
+        or not a.outline and a.template.stem == 'algo-src' and supplied_version < version
+        or not a.outline and a.template.stem == 'algo-paper' and supplied_version < version
+    )
+    if needs_retired_outline:
+        fail(2, f'No bundled outline for {a.template.stem} template_version={supplied_version}. '
+                f'Current template_version={version}. '
+                'Use the original template or an approved custom outline.')
+        return errors
     legacy_paper = form == 'paper' and supplied_version == 1
     for key, value in dict(template=a.template.stem, form=form).items():
         if meta.get(key) != value:
@@ -169,15 +239,6 @@ def validate(a):
     if not meta.get('title'):
         fail(2, 'Missing title')
     outline = a.outline.read_text(encoding='utf-8-sig') if a.outline else template
-    default_ai_src = not a.outline and a.template.stem == 'ai-src'
-    if default_ai_src and supplied_version <= 3 and version >= 4:
-        archive = a.template.parent / 'history' / 'ai-src-v3.md'
-        outline = archive.read_text(encoding='utf-8-sig')
-    default_ai_paper = not a.outline and a.template.stem == 'ai-paper'
-    if default_ai_paper and supplied_version < version and supplied_version <= 4:
-        archived_version = max(supplied_version, 3)
-        archive = a.template.parent / 'history' / f'ai-paper-v{archived_version}.md'
-        outline = archive.read_text(encoding='utf-8-sig')
     expected = ['# '+str(meta.get('title'))]
     for _, heading in headings(body(outline.splitlines())):
         if heading.startswith('# '):
@@ -189,12 +250,45 @@ def validate(a):
         expected.append(heading)
     try:
         content = ['']*(end+1)+lines[end+1:]
-        rows = list(body(content))
+        diagrams = {}
+        rows = list(body(content, diagrams=diagrams))
     except ValueError as e:
         fail(len(lines), str(e))
         return errors
     got = headings(rows)
-    if default_ai_src and supplied_version >= 7:
+    if not a.outline and not is_overview and domain == 'algo':
+        dynamic_heading = ('## 4. 核心机制与推导' if form == 'paper'
+                           else '### 5.2 关键子步骤')
+        detail_prefix = '### ' if form == 'paper' else '#### '
+        fixed = []
+        in_details = False
+        detail_count = 0
+        for number, heading in got:
+            if heading == dynamic_heading:
+                in_details = True
+            elif in_details:
+                if heading.startswith(detail_prefix):
+                    detail_count += 1
+                    continue
+                if form == 'paper' and heading.startswith('#### '):
+                    continue
+                in_details = False
+            fixed.append((number, heading))
+        if not detail_count:
+            fail(len(lines) + 1, f'{dynamic_heading} requires at least one named substep')
+        got = fixed
+    if default_ai_src and supplied_version >= 8:
+        check_source_diagrams(rows, got, diagrams, supplied_version, fail)
+    if default_ai_src and supplied_version >= 9:
+        fixed = []
+        allow_detail = False
+        for number, heading in got:
+            if heading.startswith(('# ', '## ', '### ')):
+                allow_detail = heading in ('### 3.5 其他成员函数', '### 4.3 关键子步骤')
+            if not (allow_detail and heading.startswith('#### ')):
+                fixed.append((number, heading))
+        got = fixed
+    elif default_ai_src and supplied_version >= 7:
         got = ai_src_execution_headings(got, fail)
     elif default_ai_src and supplied_version >= 4:
         fixed = []
@@ -268,6 +362,8 @@ def validate(a):
         for raw, path in relative_links(s):
             if not (a.note.parent / path).exists():
                 fail(i, 'Missing link '+raw)
+    if getattr(a, 'math', False):
+        check_formulas(rows, fail)
     return errors
 
 
@@ -277,6 +373,7 @@ if __name__ == '__main__':
     p.add_argument('--template', required=True, type=Path)
     p.add_argument('--outline', type=Path)
     p.add_argument('--with-paper-background', dest='background', action='store_true')
+    p.add_argument('--math', action='store_true', help='Check formulas with local Node.js and KaTeX')
     try:
         issues = validate(p.parse_args())
     except Exception as exc:

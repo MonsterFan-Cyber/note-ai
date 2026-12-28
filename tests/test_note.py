@@ -2,6 +2,8 @@
 from pathlib import Path
 from argparse import Namespace
 import re
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -9,9 +11,10 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 NOTE = ROOT / 'skills/note'
 sys.path.insert(0, str(NOTE / 'scripts'))
-from validate_note import validate
+from validate_note import body, validate
 from validate_notebook import validate_notebook
 from model_tools import source_parser, config_reader, mermaid_renderer
+from note_math import extract_formulas
 
 
 class NoteTests(unittest.TestCase):
@@ -28,14 +31,12 @@ class NoteTests(unittest.TestCase):
         raw = template.read_text(encoding='utf8')
         if version is None:
             version = int(re.search(r'template_version: (\d+)', raw)[1])
-        if template.stem == 'ai-paper' and version <= 4:
-            archive = template.parent / 'history' / f'ai-paper-v{max(version, 3)}.md'
-            raw = archive.read_text(encoding='utf8')
-        if template.stem == 'ai-src' and version <= 3:
-            archive = template.parent / 'history' / 'ai-src-v3.md'
-            raw = archive.read_text(encoding='utf8')
         if template.stem == 'ai-paper' and version >= 5:
             raw = raw.replace('## 5.', '### 4.1 示例模块\n\n## 5.', 1)
+        if template.stem == 'algo-paper' and version >= 4:
+            raw = raw.replace('## 5.', '### 4.1 示例机制\n\n## 5.', 1)
+        if template.stem == 'algo-src' and version >= 3:
+            raw = raw.replace('### 5.3', '#### 示例操作\n\n### 5.3', 1)
         head = f"""---
 title: Sample
 template: {template.stem}
@@ -61,6 +62,16 @@ updated: 2026-12-28
             raw = (raw.replace('{{authors}}', 'Example Author')
                    .replace('{{affiliations}}', 'Example University')
                    .replace('{{paper_link}}', '[论文原文](https://example.com/paper)'))
+        if template.stem == 'ai-src' and version >= 9:
+            diagram = ('\n\n```mermaid\nflowchart TD\n'
+                       'classDef data fill:#5F6877,stroke:#3F4854,color:#fff\n'
+                       'X["Input"]:::data --> Y["Output"]:::data\n```\n')
+            for heading in ('### 2.1 模块依赖关系', '### 2.2 前向计算图'):
+                raw = raw.replace(heading, heading + diagram)
+            shape_heading = '### 2.3 数据流维度变化总览'
+            raw = raw.replace(shape_heading, shape_heading
+                              + '\n\n| 阶段 | 形状变化 | 说明 |\n| --- | --- | --- |\n'
+                              '| 输出 | 同输入 | 示例 |\n')
         if not background:
             raw = re.sub('## 0[.] .*?## 1', '## 1', raw, flags=re.S)
         path = self.path/'sample.md'
@@ -68,7 +79,7 @@ updated: 2026-12-28
         return Namespace(note=path, template=template, background=background, outline=None)
 
     def test_templates(self):
-        for stem, count in [('ai-src',5),('ai-paper',7),('algo-src',9),('algo-paper',9)]:
+        for stem, count in [('ai-src',7),('ai-paper',7),('algo-src',8),('algo-paper',10)]:
             t = NOTE/'outlines'/(stem+'.md')
             for bg in ([True,False] if stem.endswith('src') else [False]):
                 with self.subTest(stem=stem, bg=bg):
@@ -106,7 +117,7 @@ updated: 2026-12-28
                 (self.path/'paper.pdf').unlink()
 
     def test_version_one_notes(self):
-        for stem in ('ai-paper', 'algo-paper', 'ai-src', 'algo-src', 'repo-overview'):
+        for stem in ('repo-overview',):
             with self.subTest(template=stem):
                 a = self.sample(NOTE/'outlines'/(stem+'.md'), version=1)
                 self.assertEqual(validate(a), [])
@@ -118,7 +129,7 @@ updated: 2026-12-28
 
     def test_stable_source_references(self):
         (self.path/'test.py').touch()
-        for stem, version in [('ai-src', 3), ('ai-paper', 2), ('repo-overview', 2)]:
+        for stem, version in [('ai-src', None), ('ai-paper', None), ('repo-overview', 2)]:
             with self.subTest(template=stem, version=version):
                 a = self.sample(NOTE/'outlines'/(stem+'.md'), version=version)
                 original = a.note.read_text(encoding='utf8')
@@ -147,11 +158,8 @@ updated: 2026-12-28
                                   encoding='utf8')
                 self.assertEqual(validate(a), [])
 
-    def test_ai_paper_outline_versions(self):
+    def test_ai_paper_outline(self):
         template = NOTE / 'outlines/ai-paper.md'
-        legacy = self.sample(template, version=3)
-        self.assertEqual(validate(legacy), [])
-        self.assertEqual(validate(self.sample(template, version=4)), [])
         self.assertEqual(validate(self.sample(template, version=5)), [])
         current = self.sample(template)
         content = current.note.read_text(encoding='utf8')
@@ -164,45 +172,133 @@ updated: 2026-12-28
                                 encoding='utf8')
         self.assertTrue(any('Expected ### 3.1 总体结构图' in issue for issue in validate(current)))
 
-    def test_ai_src_outline_versions(self):
-        template = NOTE / 'outlines/ai-src.md'
-        for version in (1, 2, 3):
-            with self.subTest(version=version):
-                legacy = self.sample(template, version=version)
-                self.assertEqual(validate(legacy), [])
-        old_text = legacy.note.read_text(encoding='utf8')
-        legacy.note.write_text(old_text.replace('template_version: 3', 'template_version: 4'),
-                               encoding='utf8')
-        self.assertTrue(any('Expected ## 1. 模块定位与接口' in issue for issue in validate(legacy)))
+    def test_retired_template_versions_report_unavailable_outline(self):
+        for stem, retired in (('ai-src', range(1, 9)), ('ai-paper', range(1, 5)),
+                              ('algo-src', range(1, 4)), ('algo-paper', range(1, 5))):
+            current = self.sample(NOTE / 'outlines' / f'{stem}.md')
+            content = current.note.read_text(encoding='utf8')
+            for version in retired:
+                with self.subTest(template=stem, version=version):
+                    note = re.sub(r'^template_version: \d+$', f'template_version: {version}',
+                                  content, flags=re.M)
+                    current.note.write_text(note, encoding='utf8')
+                    issues = validate(current)
+                    self.assertEqual(len(issues), 1)
+                    self.assertIn(f'No bundled outline for {stem} template_version={version}', issues[0])
+                    self.assertIn('Use the original template or an approved custom outline', issues[0])
 
-        for version in (4, 5, 6):
-            with self.subTest(version=version):
-                current = self.sample(template, background=True, version=version)
-                content = current.note.read_text(encoding='utf8')
-                self.assertIn('## 0. 论文背景', content)
-                current.note.write_text(content.replace('### 3.3', '#### 分头投影\n\n### 3.3', 1),
-                                        encoding='utf8')
+    def test_algorithm_mechanisms_and_prerequisites(self):
+        for stem, heading, detail in (
+                ('algo-paper', '### 1.3 已有技术、用途与来源', '### 4.1 示例机制'),
+                ('algo-src', '### 2.1 已有技术、用途与来源', '#### 示例操作')):
+            with self.subTest(template=stem):
+                current = self.sample(NOTE / 'outlines' / f'{stem}.md')
+                original = current.note.read_text(encoding='utf8')
                 self.assertEqual(validate(current), [])
-                current.note.write_text(content.replace('### 5.1', '#### 分头投影\n\n### 5.1', 1),
-                                        encoding='utf8')
+                current.note.write_text(original.replace(heading, ''), encoding='utf8')
                 self.assertTrue(validate(current))
+                current.note.write_text(original.replace(detail, ''), encoding='utf8')
+                self.assertTrue(any('requires at least one named substep' in issue
+                                    for issue in validate(current)))
+
+    def test_ai_src_diagrams(self):
+        current = self.sample(NOTE / 'outlines/ai-src.md')
+        content = current.note.read_text(encoding='utf8')
+        self.assertEqual(validate(current), [])
+        for token in (':::data', '#5F6877', '形状变化', 'mermaid'):
+            current.note.write_text(content.replace(token, '', 1), encoding='utf8')
+            self.assertTrue(validate(current), token)
+
+        fallback = re.sub(r'```mermaid.*?```', '绘图限制（无渲染器）', content, flags=re.S)
+        current.note.write_text(fallback, encoding='utf8')
+        self.assertTrue(validate(current))
+        fallback = fallback.replace(
+            '绘图限制（无渲染器）',
+            '绘图限制（无渲染器）\n\n| 调用 | 依赖 |\n| --- | --- |\n| A | B |')
+        current.note.write_text(fallback, encoding='utf8')
+        self.assertEqual(validate(current), [])
+
+    def test_ai_src_v9_section_boundaries(self):
+        template = NOTE / 'outlines/ai-src.md'
+        current = self.sample(template)
+        content = current.note.read_text(encoding='utf8')
+
+        with_details = content.replace('### 4.4', '#### Q/K/V 投影\n\n### 4.4')
+        with_details = with_details.replace('## 4. 执行入口与关键路径',
+                                            '#### `prepare_inputs`\n\n## 4. 执行入口与关键路径')
+        current.note.write_text(with_details, encoding='utf8')
+        self.assertEqual(validate(current), [])
+        current.note.write_text(content.replace('### 6.2', '#### Q/K/V 投影\n\n### 6.2'),
+                                encoding='utf8')
+        self.assertTrue(validate(current))
+
+        chart = re.search(r'```mermaid.*?```', content, re.S)[0]
+        moved_chart = content.replace(chart, '', 1).replace('### 4.1', chart + '\n\n### 4.1')
+        current.note.write_text(moved_chart, encoding='utf8')
+        self.assertTrue(any('缺少 Mermaid 图' in issue for issue in validate(current)))
+        current.note.write_text(content.replace('| 输出 | 同输入 | 示例 |', ''), encoding='utf8')
+        self.assertTrue(any('缺少维度变化表' in issue for issue in validate(current)))
+
+    def test_note_math_delimiters(self):
+        lines = [
+            'Escaped \\$ and \x60\x60literal $ math\x60\x60. Formula $x_1$.',
+            '~~~python',
+            'ignored = "$"',
+            '~~~',
+            r'| candidate | $\kappa_c=\min(K_{\mathrm{idx}}, C_p)$ |',
+            '$$',
+            r'\frac{x}{2}',
+            '$$',
+            'Broken $x.',
+            '$$',
+            'y',
+        ]
+        issues = []
+        formulas = extract_formulas(body(lines), lambda line, issue: issues.append((line, issue)))
+        self.assertEqual(formulas, [
+            (1, 'x_1', False),
+            (5, r'\kappa_c=\min(K_{\mathrm{idx}}, C_p)', False),
+            (6, '\n' + r'\frac{x}{2}' + '\n', True),
+        ])
+        self.assertEqual(issues, [
+            (9, 'Unclosed inline math delimiter $'),
+            (10, 'Unclosed display math delimiter $$'),
+        ])
+
+    def test_katex_rejects_unescaped_underscore_in_table(self):
+        node = shutil.which('node')
+        if not node or subprocess.run(
+                [node, '-e', "require.resolve('katex')"], capture_output=True).returncode:
+            self.skipTest('Local Node.js and KaTeX are optional')
+        current = self.sample(NOTE / 'outlines/ai-src.md')
+        original = current.note.read_text(encoding='utf-8')
+        valid = r'\min(K_{\mathrm{idx}},C_p)'
+        invalid = r'\min(\texttt{index_topk},C_p)'
+        content = original.replace('| 输出 | 同输入 | 示例 |', f'| 输出 | 同输入 | ${valid}$ |')
+        current.note.write_text(content, encoding='utf-8')
+        current.math = True
+        self.assertEqual(validate(current), [])
+        current.note.write_text(content.replace(valid, invalid), encoding='utf-8')
+        issues = validate(current)
+        line = next(i for i, row in enumerate(content.splitlines(), 1) if valid in row)
+        self.assertEqual(len(issues), 1)
+        self.assertIn(f':{line}: KaTeX parse error', issues[0])
+        self.assertIn("got '_'", issues[0])
 
     def test_ai_src_combines_three_related_submodules(self):
         a = self.sample(NOTE/'outlines/ai-src.md')
         content = a.note.read_text(encoding='utf8')
-        modules = ('### 3.2 投影\n\n映射查询和键值。\n\n'
-                   '### 3.3 掩码\n\n限制可见位置。\n\n'
-                   '### 3.4 聚合\n\n按权重汇总值向量。')
-        content = (content.replace('### 3.3 分支与状态生命周期', '### 3.5 分支与状态生命周期')
-                   .replace('### 3.2 关键计算与张量形状', modules))
+        modules = ('#### 投影\n\n映射查询和键值。\n\n'
+                   '#### 掩码\n\n限制可见位置。\n\n'
+                   '#### 聚合\n\n按权重汇总值向量。\n\n')
+        content = content.replace('### 4.4 输出处理', modules + '### 4.4 输出处理')
         a.note.write_text(content, encoding='utf8')
         self.assertEqual(validate(a), [])
 
         for before, after in (
-            ('### 3.3 掩码', '#### 掩码'),
-            ('### 3.3 掩码', '### 3.4 掩码'),
-            ('### 3.5 分支与状态生命周期', '### 3.3 分支与状态生命周期'),
-            ('### 3.5 分支与状态生命周期', '### 3.5 后续步骤'),
+            ('#### 掩码', '### 掩码'),
+            ('### 4.3 关键子步骤', '### 4.3 子步骤'),
+            ('### 4.4 输出处理', '#### 输出处理'),
         ):
             with self.subTest(heading=after):
                 a.note.write_text(content.replace(before, after), encoding='utf8')
@@ -320,6 +416,7 @@ updated: 2026-12-28
         chart = mermaid_renderer.render(data)
         self.assertEqual(chart.count('index · assignments: Indexer / ?'), 1)
         self.assertEqual(chart.count(' --> '), 2)
+        self.assertEqual(chart.count(':::module'), 3)
 
     def test_local_headers(self):
         import struct
