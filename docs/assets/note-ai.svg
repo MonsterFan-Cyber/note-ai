@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 276" width="960" height="276">
+  <title>note-ai · Read, trace, understand</title>
+  <defs>
+    <linearGradient id="ink" x2="1" y2=".5"><stop stop-color="#081425"/><stop offset="1" stop-color="#19204b"/></linearGradient>
+    <linearGradient id="mint"><stop stop-color="#5bf4ca"/><stop offset="1" stop-color="#92bfff"/></linearGradient>
+    <pattern id="grid" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".9" fill="#9dbbff" opacity=".18"/></pattern>
+  </defs>
+  <rect width="960" height="276" rx="22" fill="url(#ink)"/>
+  <rect x="504" width="448" height="276" fill="url(#grid)"/>
+  <g transform="translate(52 88)" stroke="url(#mint)" stroke-width="6" stroke-linejoin="round" fill="none">
+    <path d="M4 4Q32 4 48 17Q64 4 92 4V77Q65 77 48 91Q31 77 4 77Z"/>
+    <path d="M48 17V91"/>
+    <path d="M17 54L32 34L65 56L81 30" stroke="#70e5db"/>
+    <g fill="#fff" stroke="none"><circle cx="17" cy="54" r="5"/><circle cx="32" cy="34" r="5"/><circle cx="65" cy="56" r="5"/><circle cx="81" cy="30" r="5"/></g>
+  </g>
+  <text x="175" y="77" font-family="monospace" font-size="14" letter-spacing="4" fill="#93aecb">AGENT SKILLS</text>
+  <text x="170" y="164" font-family="Segoe UI,Arial,sans-serif" font-weight="700" font-size="92" letter-spacing="-4" fill="#f4f8ff">note<tspan fill="url(#mint)">-ai</tspan></text>
+  <text x="176" y="211" font-family="monospace" font-size="15" letter-spacing="2" fill="#aac2de">READ  /  TRACE  /  UNDERSTAND</text>
+  <g stroke="#819dec" opacity=".35" stroke-width="1.4"><path d="M634 79L721 48"/>
+<path d="M634 79L721 108"/>
+<path d="M634 79L721 168"/>
+<path d="M634 138L721 48"/>
+<path d="M634 138L721 108"/>
+<path d="M634 138L721 168"/>
+<path d="M634 138L721 228"/>
+<path d="M634 197L721 108"/>
+<path d="M634 197L721 168"/>
+<path d="M634 197L721 228"/>
+<path d="M721 48L807 79"/>
+<path d="M721 48L807 138"/>
+<path d="M721 108L807 79"/>
+<path d="M721 108L807 138"/>
+<path d="M721 108L807 197"/>
+<path d="M721 168L807 79"/>
+<path d="M721 168L807 138"/>
+<path d="M721 168L807 197"/>
+<path d="M721 228L807 138"/>
+<path d="M721 228L807 197"/>
+<path d="M807 79L893 108"/>
+<path d="M807 79L893 168"/>
+<path d="M807 138L893 108"/>
+<path d="M807 138L893 168"/>
+<path d="M807 197L893 108"/>
+<path d="M807 197L893 168"/></g>
+  <path d="M634 197L721 108L807 138L893 108" fill="none" stroke="#62efd0" stroke-width="3"/>
+  <circle cx="634" cy="79" r="7" stroke="#91aafa" stroke-width="3" fill="#182348"/>
+  <circle cx="634" cy="138" r="7" stroke="#91aafa" stroke-width="3" fill="#182348"/>
+  <circle cx="634" cy="197" r="7" stroke="#63efd0" stroke-width="3" fill="#182348"/>
+  <circle cx="721" cy="48" r="7" stroke="#91aafa" stroke-width="3" fill="#182348"/>
+  <circle cx="721" cy="108" r="7" stroke="#63efd0" stroke-width="3" fill="#182348"/>
+  <circle cx="721" cy="168" r="7" stroke="#91aafa" stroke-width="3" fill="#182348"/>
+  <circle cx="721" cy="228" r="7" stroke="#91aafa" stroke-width="3" fill="#182348"/>
+  <circle cx="807" cy="79" r="7" stroke="#91aafa" stroke-width="3" fill="#182348"/>
+  <circle cx="807" cy="138" r="7" stroke="#63efd0" stroke-width="3" fill="#182348"/>
+  <circle cx="807" cy="197" r="7" stroke="#91aafa" stroke-width="3" fill="#182348"/>
+  <circle cx="893" cy="108" r="7" stroke="#63efd0" stroke-width="3" fill="#182348"/>
+  <circle cx="893" cy="168" r="7" stroke="#91aafa" stroke-width="3" fill="#182348"/>
+</svg>

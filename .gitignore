@@ -1,0 +1,33 @@
+# Local tools and private settings
+/.codeartsdoer/
+/.security/
+/.codex/
+/.aws/
+.env
+.env.*
+!.env.example
+.vscode/
+.idea/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+
+# Local inputs, archived tools, generated notes and models
+/tests/resources/
+/tests/workspace/
+.note/
+*.safetensors
+*.onnx
+*.pt2
+*.pth
+*.ckpt
+
+# Temporary files
+*.tmp
+*.log
+.DS_Store
+Thumbs.db
+

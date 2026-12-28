@@ -1,0 +1,6 @@
+# Install only the features needed in the selected Python environment.
+torch>=2.2
+transformers>=4.32
+safetensors
+# Optional interactive viewer
+netron>=9.4
