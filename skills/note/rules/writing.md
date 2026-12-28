@@ -13,7 +13,7 @@ source:
   - path: src/model.py
     symbol: Attention
 template: ai-src
-template_version: 5
+template_version: 7
 created: 2026-12-28
 updated: 2026-12-28
 ---

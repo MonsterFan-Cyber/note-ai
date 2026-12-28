@@ -175,7 +175,7 @@ updated: 2026-12-28
                                encoding='utf8')
         self.assertTrue(any('Expected ## 1. 模块定位与接口' in issue for issue in validate(legacy)))
 
-        for version in (4, 5):
+        for version in (4, 5, 6):
             with self.subTest(version=version):
                 current = self.sample(template, background=True, version=version)
                 content = current.note.read_text(encoding='utf8')
@@ -186,6 +186,27 @@ updated: 2026-12-28
                 current.note.write_text(content.replace('### 5.1', '#### 分头投影\n\n### 5.1', 1),
                                         encoding='utf8')
                 self.assertTrue(validate(current))
+
+    def test_ai_src_combines_three_related_submodules(self):
+        a = self.sample(NOTE/'outlines/ai-src.md')
+        content = a.note.read_text(encoding='utf8')
+        modules = ('### 3.2 投影\n\n映射查询和键值。\n\n'
+                   '### 3.3 掩码\n\n限制可见位置。\n\n'
+                   '### 3.4 聚合\n\n按权重汇总值向量。')
+        content = (content.replace('### 3.3 分支与状态生命周期', '### 3.5 分支与状态生命周期')
+                   .replace('### 3.2 关键计算与张量形状', modules))
+        a.note.write_text(content, encoding='utf8')
+        self.assertEqual(validate(a), [])
+
+        for before, after in (
+            ('### 3.3 掩码', '#### 掩码'),
+            ('### 3.3 掩码', '### 3.4 掩码'),
+            ('### 3.5 分支与状态生命周期', '### 3.3 分支与状态生命周期'),
+            ('### 3.5 分支与状态生命周期', '### 3.5 后续步骤'),
+        ):
+            with self.subTest(heading=after):
+                a.note.write_text(content.replace(before, after), encoding='utf8')
+                self.assertTrue(validate(a))
 
     def test_ai_paper_background_tables(self):
         a = self.sample(NOTE/'outlines/ai-paper.md')
@@ -235,6 +256,50 @@ updated: 2026-12-28
         self.assertEqual(len(issues), 2)
         self.assertTrue(any('missing source path' in issue for issue in issues))
         self.assertTrue(any('Missing link' in issue for issue in issues))
+
+    def test_notebook_subsystem_indexes(self):
+        (self.path/'test.py').touch()
+        (self.path/'encoder').mkdir()
+        (self.path/'decoder').mkdir()
+        templates = NOTE/'outlines'
+        overview = self.sample(templates/'repo-overview.md').note.rename(self.path/'00-overview.md')
+        encoder = self.sample(templates/'repo-overview.md').note.rename(self.path/'encoder/00-overview.md')
+        attention = self.sample(templates/'ai-src.md').note.rename(self.path/'encoder/attention.md')
+        decoder = self.sample(templates/'ai-src.md').note.rename(self.path/'decoder/attention.md')
+
+        for note in (encoder, attention, decoder):
+            data = note.read_text(encoding='utf8').replace('path: test.py', 'path: ../test.py')
+            note.write_text(data, encoding='utf8')
+        root_text = overview.read_text(encoding='utf8')
+        encoder_text = encoder.read_text(encoding='utf8')
+        overview.write_text(root_text+'\n[编码器](encoder/00-overview.md)\n'
+                            '[解码器注意力](decoder/attention.md)\n', encoding='utf8')
+        encoder.write_text(encoder_text+'\n[注意力](attention.md)\n'
+                           '[返回顶层](../00-overview.md)\n', encoding='utf8')
+        self.assertEqual(validate_notebook(overview), [])
+
+        encoder.write_text(encoder_text, encoding='utf8')
+        decoder.write_text(decoder.read_text(encoding='utf8')+'\n[相关](../encoder/attention.md)\n',
+                           encoding='utf8')
+        issues = validate_notebook(overview)
+        self.assertEqual(len(issues), 1)
+        self.assertIn('Missing index link to encoder/attention.md', issues[0])
+
+        encoder.write_text(encoder_text+'\n[注意力](attention.md)\n', encoding='utf8')
+        attention.write_text(attention.read_text(encoding='utf8').replace('../test.py', 'test.py'),
+                             encoding='utf8')
+        self.assertTrue(any('Invalid or missing source path' in issue
+                            for issue in validate_notebook(overview)))
+
+    def test_older_notebook_keeps_flat_scope(self):
+        (self.path/'test.py').touch()
+        (self.path/'unrelated').mkdir()
+        (self.path/'unrelated/README.md').write_text('Independent material.', encoding='utf8')
+        module = self.sample(NOTE/'outlines/ai-src.md').note.rename(self.path/'attention.md')
+        overview = self.sample(NOTE/'outlines/repo-overview.md', version=2).note
+        original = overview.read_text(encoding='utf8')
+        overview.write_text(original+f'\n[Attention]({module.name})\n', encoding='utf8')
+        self.assertEqual(validate_notebook(overview), [])
 
     def test_static_only(self):
         path = self.path/'read.py'

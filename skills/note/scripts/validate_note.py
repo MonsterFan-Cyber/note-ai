@@ -46,6 +46,31 @@ def headings(rows):
     return [(i, s.strip()) for i,s in rows if re.match(r'^ {0,3}#{1,6}\s', s)]
 
 
+def ai_src_execution_headings(note_headings, fail):
+    """Check the variable chapter 3 headings and reduce them to the template skeleton."""
+    fixed = []
+    next_section = None
+    for number, heading in note_headings:
+        if heading.startswith(('# ', '## ')):
+            next_section = None
+        if heading == '### 3.1 执行路径概览':
+            next_section = 2
+        elif next_section is not None and heading.startswith('### '):
+            section = re.fullmatch(r'### 3\.(\d+) (.+)', heading)
+            if not section or section[1] != str(next_section):
+                fail(number, f'Expected a level-three heading numbered 3.{next_section}')
+            if section and section[2] == '分支与状态生命周期':
+                fixed.append((number, '### 3.3 分支与状态生命周期'))
+                next_section = None
+                continue
+            if next_section == 2:
+                fixed.append((number, '### 3.2 关键计算与张量形状'))
+            next_section += 1
+            continue
+        fixed.append((number, heading))
+    return fixed
+
+
 def relative_links(line):
     line = re.sub(r'\x60[^\x60]*\x60', '', line)
     for raw in re.findall(r'\]\(([^)]+)\)', line):
@@ -169,7 +194,9 @@ def validate(a):
         fail(len(lines), str(e))
         return errors
     got = headings(rows)
-    if default_ai_src and supplied_version >= 4:
+    if default_ai_src and supplied_version >= 7:
+        got = ai_src_execution_headings(got, fail)
+    elif default_ai_src and supplied_version >= 4:
         fixed = []
         in_calculations = False
         for number, heading in got:
