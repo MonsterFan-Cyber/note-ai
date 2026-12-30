@@ -525,7 +525,7 @@ updated: 2026-12-28
         self.assertEqual(config_reader.metadata(self.path)['tensors'],{})
 
     def test_guide_matches_template_versions(self):
-        guide = (NOTE/'references/tools.md').read_text(encoding='utf8')
+        guide = (NOTE/'rules/validation.md').read_text(encoding='utf8')
         for domain, label in [('ai', 'AI '), ('algo', '算法'), ('sys', '系统与调度'), ('accel', '加速器算子')]:
             for form, suffix in [('paper', '论文'), ('src', '源码')]:
                 path = NOTE / 'outlines' / f'{domain}-{form}.md'

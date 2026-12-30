@@ -2,7 +2,7 @@
 
 在仓库根目录按 [README](../README.md#dev) 准备绘图依赖。先运行绘图测试，再用 [参考图索引](../skills/note-draw/references/atlas.md) 选择案例。以下 PowerShell 示例将输出放入独立的测试目录，重复执行不会覆盖上一次的成图。
 
-技能中的代码分为三个目录。`scripts/note_draw/` 提供通用绘图组件，`scripts/note_draw/` 提供通用绘图和分块组件，`examples/note_draw_examples/` 保存图集案例及其 GEMM、双缓冲辅助代码，`examples/engineering/` 保存完整工程案例。路径均相对于 `skills/note-draw/`。`scripts/draw.py` 保留为图集命令入口，独立案例使用其说明中的入口。新主题在目标项目中编写脚本，无需向图集注册。
+技能中的代码分为三个目录。`scripts/note_draw/` 提供通用绘图与分块组件，`examples/note_draw_examples/` 保存图集案例及其 GEMM、双缓冲辅助代码，`examples/engineering/` 保存完整工程案例。路径均相对于 `skills/note-draw/`。`scripts/draw.py` 保留为图集命令入口，独立案例使用其说明中的入口。新主题在目标项目中编写脚本，无需向图集注册。
 
 ```powershell
 python -B -X utf8 -m unittest discover -s tests/unit -p test_draw.py -v

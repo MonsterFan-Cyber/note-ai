@@ -2,7 +2,7 @@
 name: note
 description: 从 AI、加速器算子、系统与调度或传统数据结构与算法的论文、文档、源码、模型创作或重写结构化学习笔记，支持仓库总览与模块笔记。适用 /note、在 .note 写笔记、@.note 整理等明确创作请求。只读讨论用 chat，伴读已有笔记用 note-reading。
 metadata:
-  version: '0.17.0'
+  version: '0.17.1'
 ---
 # 学习笔记创作
 

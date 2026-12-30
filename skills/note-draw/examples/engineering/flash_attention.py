@@ -2,6 +2,12 @@
 
 Run with --out <project directory>. This is a CPU-verified example, not a GPU kernel.
 The k/w subloops and the buffer allocation are choices of this example.
+
+Sections:
+  1. Config / loops / shared_buffers / tiled_forward: the teaching schedule.
+  2. dense / online / backward: CPU reference implementations used by the unit
+     tests and numerical checks; they are not part of the figure layout.
+  3. overview / storage / markdown / main: figure rendering and the export.
 """
 import argparse
 from dataclasses import asdict, dataclass
@@ -87,6 +93,7 @@ def tiled_forward(q, k, v, c):
     return out, lse, trace
 
 
+# --- CPU reference implementations (used by the unit tests and numerical checks) ---
 def dense(q, k, v, causal=False):
     scores = q @ k.T/np.sqrt(q.shape[1])
     if causal:
