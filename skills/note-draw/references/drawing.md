@@ -6,11 +6,11 @@
 
 | 目录 | 职责 | 使用方式 |
 |---|---|---|
-| `scripts/note_draw/` | 通用图形、矩阵网格、标注、页面、导出与视觉检查 | `from note_draw import Page, matrix, arrow` |
-| `scripts/note_draw_planning/` | 正整数分块与区间、GEMM 块索引和循环遍历、双缓冲调度模型 | `from note_draw_planning import Partition, Plan, stages` |
-| `examples/` | 具体算法计算、教学参数、成图布局；`note_draw_examples/` 保存原图集和注册表 | 按案例说明使用独立入口或 `scripts/draw.py` 复现 |
+| `scripts/note_draw/` | 通用图形、正整数分块、矩阵网格、标注、页面、导出与视觉检查 | `from note_draw import Page, Partition, matrix, arrow` |
+| `examples/note_draw_examples/` | 图集案例、GEMM 专用分块遍历和双缓冲示例、图集注册表 | `scripts/draw.py` 运行注册案例 |
+| `examples/engineering/` | 多图、独立伪代码和验证报告组成的完整工程案例 | 按案例说明使用独立入口 |
 
-绘图组件的网格函数使用辅助包中的 `Partition` 计算边界。辅助包独立于绘图库，二者均不导入案例。`Plan` 只描述 GEMM 的 M/N/K 块关系，`stages` 只描述双缓冲阶段。使用前核对适用性。案例中的线程配置、算法与容量限制属于对应示例。
+`Partition` 是通用正整数轴分块类型，`tiles()` 用它计算矩阵边界。`gemm_plan.py` 的 `Plan` 只描述 GEMM 的 M/N/K 块关系，`pipeline.py` 的 `stages` 只示意双缓冲填充和排空。二者属于案例支持代码，不是 `note_draw` 的通用接口。案例中的线程配置、算法与容量限制属于对应示例。
 
 新主题直接在目标项目中保存重绘脚本，复用前两类代码或原生 Matplotlib。仅需导入案例时，额外将本技能的 `examples` 放入 PYTHONPATH，使用 `note_draw_examples` 包。导入通用组件无需加载案例。
 
@@ -38,4 +38,5 @@ p.save(root / "figures/transpose/transpose", formats=("svg","png"), proof=root /
 - `save` 接收无扩展名路径，审查文字边界、标签碰撞和纯色背景对比度。字体缺字、重叠时先修图。细小标记或密集注释优先拆图。`proof` 可选，生成 420 px 宽预览、灰度及红绿混淆近似图。它们只辅助目检，不代表无障碍合规。人工核对高亮、数字、线条与文字相交、跨面板一致性和笔记嵌入宽度。复杂背景、三维遮挡和原生刻度等需要单独检查。
 - SVG 默认转路径以保持字形，需可编辑文字时显式调整字体选项并在目标环境检查。自定义脚本相对自身定位数据，固定随机种子，保留运行参数与库版本。
 
-工程图的独立伪代码、存储清单、图文对应和验收见 [工程图与伪代码](implementation.md)。通用组件无需内置算法模板；[FlashAttention 工程案例](../examples/note_draw_examples/flash_attention.py) 展示组合方式，计算参数与布局适用范围由案例单独说明。
+工程图的独立伪代码、存储清单、图文对应和验收见 [工程图与伪代码](implementation.md)。通用组件无需内置算法模板；[FlashAttention 工程案例](../examples/engineering/flash_attention.py) 展示组合方式，计算参数与布局适用范围由案例单独说明。
+

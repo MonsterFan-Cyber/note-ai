@@ -1,7 +1,7 @@
 """Logical GEMM block indices and serial loop permutations."""
 from dataclasses import dataclass
 from itertools import product
-from .partitions import Partition
+from note_draw import Partition
 
 @dataclass(frozen=True)
 class Plan:

@@ -17,7 +17,9 @@ sys.path.insert(0,str(TOOLS))
 sys.path.insert(0,str(ROOT/"skills/note-draw/examples"))
 import draw
 from note_draw import Page,tiles,label,box
-from note_draw_planning import Partition,Plan,stages
+from note_draw import Partition
+from note_draw_examples.gemm_plan import Plan
+from note_draw_examples.pipeline import stages
 from note_draw_examples.geometry import segment,crossings,slab,ray_triangle,optics
 from note_draw_examples.gpu import verify_gemm
 from note_draw_examples.numeric import lu
@@ -37,7 +39,7 @@ class DrawTests(unittest.TestCase):
             "from pathlib import Path\n"
             "sys.path.insert(0, sys.argv[1])\n"
             "from note_draw import Page, matrix\n"
-            "from note_draw_planning import Partition\n"
+            "from note_draw import Partition\n"
             "assert Partition.uniform(5, 3).edges == (0, 3, 5)\n"
             "p = Page('CUSTOM', 'Project diagram', 'Independent inputs')\n"
             "matrix(p.panel(), [[1, 2], [3, 4]])\n"

@@ -2,7 +2,7 @@
 
 在仓库根目录按 [README](../README.md#dev) 准备绘图依赖。先运行绘图测试，再用 [参考图索引](../skills/note-draw/references/atlas.md) 选择案例。以下 PowerShell 示例将输出放入独立的测试目录，重复执行不会覆盖上一次的成图。
 
-技能中的代码分为三个目录。`scripts/note_draw/` 提供通用绘图组件，`scripts/note_draw_planning/` 提供分块、GEMM 遍历与双缓冲辅助模型，`examples/` 保存具体算法案例，其中 `note_draw_examples/` 为原图集。路径均相对于 `skills/note-draw/`。`scripts/draw.py` 保留为图集命令入口，独立案例使用其说明中的入口。新主题在目标项目中编写脚本，无需向图集注册。
+技能中的代码分为三个目录。`scripts/note_draw/` 提供通用绘图组件，`scripts/note_draw/` 提供通用绘图和分块组件，`examples/note_draw_examples/` 保存图集案例及其 GEMM、双缓冲辅助代码，`examples/engineering/` 保存完整工程案例。路径均相对于 `skills/note-draw/`。`scripts/draw.py` 保留为图集命令入口，独立案例使用其说明中的入口。新主题在目标项目中编写脚本，无需向图集注册。
 
 ```powershell
 python -B -X utf8 -m unittest discover -s tests/unit -p test_draw.py -v
@@ -24,7 +24,7 @@ python -B -X utf8 $draw la02 --out "$root/figures/blocks" --proof "$root/.cache/
 以“绘制工程 FlashAttention 原理图”为独立索图验收输入。没有目标代码时说明采用 FA2 风格块级教学调度；提供代码后按其实际循环与存储重画。验收时应看到对齐的 Q/Kᵀ/S/V/O、循环包含与同层先后、驻留和更新状态、容量说明，以及独立 Markdown 中的完整执行骨架和图文对应。完整伪代码不排进图片。
 
 ```powershell
-$example = (Resolve-Path skills/note-draw/examples/note_draw_examples/flash_attention.py).Path
+$example = (Resolve-Path skills/note-draw/examples/engineering/flash_attention.py).Path
 $out = Join-Path (Get-Location).Path ("tests/workspace/flash-engineering-" + [guid]::NewGuid().ToString("N"))
 python -B -X utf8 "$example" --out "$out"
 ```
@@ -32,3 +32,4 @@ python -B -X utf8 "$example" --out "$out"
 输出 `overview.svg/png`、`storage.svg/png`、`pseudocode.md`、`verification.json`、`draw.py` 和两张校样。Markdown 以相对链接嵌入图；本目录的重绘入口依赖技能安装位置，覆盖时显式传 `--force`。示例布局只支持其默认配置，计算函数的参数范围不代表布局可直接泛化。
 
 除数值误差外，核对两个乘法的共享轴、Q/K 的同 k 区间、S/V 的同 j 区间、k 完成后才生成 E、每轮 j 对 U 的缩放次数、E 缓冲复用点与最终写回。容量为该示例的教学分配；未知的线程级映射保留为证据缺口。原参考图片可辅助人工比较信息密度，不是自动测试依赖。
+

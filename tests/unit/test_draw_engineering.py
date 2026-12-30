@@ -13,7 +13,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[2]
 EXAMPLES = ROOT / "skills/note-draw/examples"
 sys.path.insert(0, str(EXAMPLES))
-from note_draw_examples.flash_attention import Config, geometry, loops, shared_buffers, tiled_forward
+from engineering.flash_attention import Config, geometry, loops, shared_buffers, tiled_forward
 
 
 class EngineeringTests(unittest.TestCase):
@@ -66,7 +66,7 @@ class EngineeringTests(unittest.TestCase):
     def test_separate_document_and_reproducible_export(self):
         with tempfile.TemporaryDirectory(prefix="engineering draw ") as temp:
             dest = Path(temp)/"figures"
-            cmd = [sys.executable,"-B","-X","utf8",str(EXAMPLES/"note_draw_examples/flash_attention.py"),"--out",str(dest)]
+            cmd = [sys.executable,"-B","-X","utf8",str(EXAMPLES/"engineering/flash_attention.py"),"--out",str(dest)]
             subprocess.run(cmd,check=True,capture_output=True)
             for name in ("overview","storage"):
                 ET.parse(dest/(name+".svg"))

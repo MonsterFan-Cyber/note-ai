@@ -2,7 +2,7 @@
 
 各案例的参数、容量和算法版本适用范围见 [案例说明](../examples/README.md)。矩阵对齐与循环编号遵循 [通用约定](conventions.md)。
 
-“绘制工程 FlashAttention 原理图”使用 [工程案例](../examples/note_draw_examples/flash_attention.py) 借鉴矩阵对齐、循环编号、存储图和独立 Markdown 伪代码；其参数范围见 [案例说明](../examples/README.md#flashattention-案例)。下表 `ai04` 是分主题概览，不能单独作为工程交付的验收样例。
+“绘制工程 FlashAttention 原理图”使用 [工程案例](../examples/engineering/flash_attention.py) 借鉴矩阵对齐、循环编号、存储图和独立 Markdown 伪代码；其参数范围见 [案例说明](../examples/README.md#flashattention-案例)。下表 `ai04` 是分主题概览，不能单独作为工程交付的验收样例。
 
 按读者要辨认的关系选择参考案例。具体算法、教学参数和布局保存在 `examples/note_draw_examples/`，用于借鉴和复现。新主题按用户材料编写项目内脚本，无需加入案例注册表。通用组件与可选规划辅助代码见 [绘制与校验](drawing.md)。参考 [Matplotlib Skill](https://github.com/tvhahn/matplotlib-skill) 的案例、重绘和缩图复核方法，所有图使用本项目的计算和绘图代码。
 
@@ -25,7 +25,7 @@ python -B -X utf8 "$DRAW/scripts/draw.py" la03 --out "$PROJECT/.note/assets/src/
 | 3d01 … 3d05 | 射线三角形、AABB、折射截面、刚体变换、BVH | [geometry.py](../examples/note_draw_examples/geometry.py) |
 | gpu01 … gpu04 | 非均匀 SIMT、Tensor Core 层级、并行归约、bank 冲突 | [gpu.py](../examples/note_draw_examples/gpu.py) |
 | ai01 … ai03、ai05 | 卷积、多头注意力、RoPE、分页 KV 缓存 | [systems.py](../examples/note_draw_examples/systems.py) |
-| ai04 | FA2 的 HBM、分块、CTA、片上数据流、数值更新、Warp 对比、因果掩码与反向 | [flash_attention.py](../examples/note_draw_examples/flash_attention.py) |
+| ai04 | FA2 的 HBM、分块、CTA、片上数据流、数值更新、Warp 对比、因果掩码与反向 | [flash_attention.py](../examples/engineering/flash_attention.py) |
 | ds01、ds02、dc01、dc02 | KD 树、Dijkstra 队列、环形归约、张量并行 | [systems.py](../examples/note_draw_examples/systems.py) |
 
 `plan.json` 示例。各数组为实际区间长度，focus 为从 0 开始的 [行块,列块]，默认最后一块。
@@ -37,3 +37,4 @@ python -B -X utf8 "$DRAW/scripts/draw.py" la03 --out "$PROJECT/.note/assets/src/
 gpu01 的物理上限是 64 × 64 × 32。超出容量需重设内核线程和加载映射；完整展开过密时抽取代表块，图中保留全局偏移和省略区间。底层 Partition 支持任意正整数分块。使用 CPU 稠密对照校验数值，性能、指令选择和实际并发程度需另行测量。
 
 - 通用组件参考 [绘制与校验](drawing.md)。
+
