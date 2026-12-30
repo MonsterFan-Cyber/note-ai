@@ -6,7 +6,7 @@
 
 <p align="center">
   <img src="docs/assets/skills.svg" alt="4 skills">
-  <img src="docs/assets/templates.svg" alt="5 templates">
+  <img src="docs/assets/templates.svg" alt="9 templates">
   <img src="docs/assets/python.svg" alt="Python 3.11+">
   <img src="docs/assets/platform.svg" alt="Windows installer">
 </p>
@@ -19,23 +19,44 @@
   <a href="docs/note-ai-skills-plan.md">设计文档</a>
 </p>
 
-**先写笔记，再围绕笔记讨论，最后把新的理解补回笔记。** **note-ai** 将论文、文档和源码整理成结构化学习笔记，供你逐节阅读、提问、回查依据和持续完善，覆盖 AI 模型与传统数据结构和算法。
+**先写笔记，再围绕笔记讨论，最后把新的理解补回笔记。** **note-ai** 将论文、文档和源码整理成结构化学习笔记，供你逐节阅读、提问、回查依据和持续完善，覆盖 AI 模型、传统数据结构和算法、GPU/NPU/TPU 等加速器算子，以及操作系统、推理服务与调度器等系统与调度。
 
-`note` 当前版本为 `0.15.0`。
+`note` 当前版本为 `0.17.0`。
+
+## 适用领域
+
+`note` 主要面向以下四类主题，不再按更细的子领域拆分：
+
+- **AI**：模型、训练、注意力、推理、计算图、GNN。
+- **传统算法**：排序、几何、图论、动态规划、数据结构。
+- **加速器算子**：CUDA/CANN/Triton/TileLang 等 kernel、并行与分块、访存与性能。
+- **系统与调度**：操作系统任务调度、LLM/推理服务、并发与队列、DAG 硬件约束调度、资源管理。
+
+这四类覆盖计算机中「模型·算法·系统·底层性能」四条主线；数学与物理多以算法、数值仿真、AI/算子实现的形式落入其中，纯理论推导类材料暂不专门适配。
 
 | 你想做什么 | 使用哪个技能 | 什么时候写文件 |
 |---|---|---|
 | 记 · 从原始材料创作笔记 | [`note`](skills/note/SKILL.md) | 确认大纲和目标路径后 |
-| 绘 · 绘制静态算法原理图 | [`note-draw`](skills/note-draw/SKILL.md) 0.1.0 | 独立索图直接生成，笔记插图随大纲确认 |
+| 绘 · 绘制静态算法原理图 | [`note-draw`](skills/note-draw/SKILL.md) 0.2.0 | 独立索图直接生成，工程图附独立 Markdown 伪代码，笔记插图随主持技能确认 |
 | 习 · 围绕已有笔记讨论、纠错与补充 | [`note-reading`](skills/note-reading/SKILL.md) | 预览具体差异并同意后 |
 | 议 · 直接讨论原始论文或代码 | [`chat`](skills/chat/SKILL.md) | 始终只读 |
 
 <a id="start"></a>
 ## 多平台安装
 
-先安装你使用的 Harness，再从本仓库根目录安装四个技能。每个技能都要保留完整目录，例如 `<技能目录>/note/SKILL.md` 与同级的 `outlines/`、`scripts/`。只复制入口文件会丢失模板和工具。
+先安装你使用的 Harness，再从本仓库安装四个技能。推荐把技能仓库固定克隆到 `~/workspace/skill`，各 Harness 只用联接（Windows 目录联接 / macOS·Linux 软链接）引用同一份源目录：改一次源文件，所有引用它的 Harness 立即同步，无需重复复制。每个技能都要保留完整目录，例如 `<技能目录>/note/SKILL.md` 与同级的 `outlines/`、`scripts/`。只复制入口文件会丢失模板和工具。
 
-### 1. 选择安装位置
+### 1. 准备源仓库（推荐）
+
+把本仓库克隆到固定位置。下文脚本默认从仓库自身路径定位源目录，克隆到任意固定路径都可用，建议统一放在 `~/workspace/skill`：
+
+```powershell
+git clone <本仓库地址> "$HOME/workspace/skill"
+```
+
+四个技能的源目录即 `~/workspace/skill/skills/{chat,note,note-reading,note-draw}`。仓库放在这里后，不要再把技能目录复制到别处，否则各处副本会各自过时、互不同步。
+
+### 2. 选择安装位置
 
 个人级适合跨项目复用，项目级只放在要使用技能的目标项目内。表中的项目路径均相对于**目标项目根目录**。点击平台名查看对应文档。
 
@@ -46,11 +67,11 @@
 | [Claude Code](https://code.claude.com/docs/en/skills) | `~/.claude/skills` | `.claude/skills` |
 | [Codex](scripts/install-skills.ps1) | `~/.codex/skills` | `.agents/skills` |
 
-> 同一项目使用多个 Harness 时，DSH 也能读取 `.agents/skills`。已有共享安装时无需重复复制。若存在同名 `chat`，先检查其来源和作用域，避免覆盖或误调用。
+> 同一项目使用多个 Harness 时，DSH 也能读取 `.agents/skills`。把各 Harness 的技能目录都联接到同一份 `~/workspace/skill/skills` 即可共享，改一处全部同步，无需重复复制。若存在同名 `chat`，先检查其来源和作用域，避免覆盖或误调用。
 
-### 2. Windows · 目录联接
+### 3. Windows · 目录联接
 
-在 PowerShell 中**只选一条** `$dest` 赋值语句。以下默认选择 DSH，其他平台取消对应行的注释即可。
+在 PowerShell 中**只选一条** `$dest` 赋值语句。以下默认选择 DSH，其他平台取消对应行的注释即可。脚本从自身所在仓库（默认即 `~/workspace/skill`）的 `skills/<name>` 创建目录联接（Junction）。
 
 ```powershell
 $dest = Join-Path $HOME '.dsh/skills'             # DSH
@@ -63,28 +84,38 @@ $dest = Join-Path $HOME '.dsh/skills'             # DSH
 ./scripts/install-skills.ps1 -SkillsRoot $dest
 ```
 
-省略 `-SkillsRoot` 时脚本使用 `$CODEX_HOME/skills`，未设置时使用 `~/.codex/skills`。重复运行会跳过已指向本仓库的联接，保留冲突项并报告名称。联接依赖本仓库路径，修改源文件后无需重新复制。若宿主不扫描联接，可以使用下面的完整目录复制方式。
+省略 `-SkillsRoot` 时脚本使用 `$CODEX_HOME/skills`，未设置时使用 `~/.codex/skills`。重复运行会跳过已指向本仓库的联接，保留冲突项并报告名称。联接只依赖源仓库路径，修改源文件后无需重新复制，所有指向它的 Harness 同时生效。若宿主不扫描目录联接，改用第 5 节的完整目录复制兜底。
 
-### 3. macOS / Linux · 复制安装
+### 4. macOS / Linux · 软链接
 
-将第一行换成上表对应的目录。使用个人目录时保留 `$HOME`，项目级安装使用绝对路径。
+将目标目录换成上表对应值。使用个人目录时保留 `$HOME`，项目级安装使用绝对路径。脚本从自身所在仓库（默认即 `~/workspace/skill`）的 `skills/<name>` 创建软链接，行为与 Windows 版一致：已指向本仓库的跳过，冲突项保留并报告。先预览再执行：
 
 ```sh
+bash scripts/install-skills.sh --skills-root "$HOME/.dsh/skills" --dry-run
+bash scripts/install-skills.sh --skills-root "$HOME/.dsh/skills"
+```
+
+省略 `--skills-root` 时脚本使用 `$CODEX_HOME/skills`，未设置时使用 `~/.codex/skills`。
+
+### 5. 兜底：完整目录复制
+
+仅在宿主不扫描目录联接/软链接时使用。复制安装不会跟随源仓库更新，需手动重新复制；也可在 Windows 文件管理器中将 `~/workspace/skill/skills/` 下的四个子目录直接复制到目标技能目录，遇到同名目录先核对，勿合并覆盖。
+
+```sh
+src="$HOME/workspace/skill/skills"
 dest="$HOME/.dsh/skills"
 mkdir -p "$dest" && for name in chat note note-reading note-draw; do
   if [ -e "$dest/$name" ] || [ -L "$dest/$name" ]; then
     printf '已存在，跳过 %s\n' "$dest/$name"
     continue
   fi
-  cp -R "skills/$name" "$dest/"
+  cp -R "$src/$name" "$dest/"
 done
 ```
 
-复制安装后，仓库更新不会自动同步。也可在 Windows 文件管理器中将 [skills/](skills/) 下的四个子目录直接复制到目标技能目录，遇到同名目录先核对，勿合并覆盖。
+### 6. 验证安装
 
-### 4. 验证安装
-
-重新打开目标项目或新建会话，检查技能列表中是否出现 `chat`、`note`、`note-reading` 和 `note-draw`。在 DSH 或 CodeArts 中可先用下方的自然语言示例测试，确认宿主选中了预期技能。Claude Code 可输入 `/note`，Codex 可输入 `$note`。若技能缺失，检查是否多套了一层 `skills/`，以及项目是否启用了对应技能。
+重新打开目标项目或新建会话，检查技能列表中是否出现 `chat`、`note`、`note-reading` 和 `note-draw`。在 DSH 或 CodeArts 中可先用下方的自然语言示例测试，确认宿主选中了预期技能。Claude Code 可输入 `/note`，Codex 可输入 `$note`。若技能缺失，检查是否多套了一层 `skills/`、联接是否断开，以及项目是否启用了对应技能。
 
 安装脚本不安装 Python 依赖。需要模型分析或笔记校验时，参见[开发与测试](#dev)。
 
@@ -119,6 +150,8 @@ done
 
 继续阅读时，可以重复提问、回查和补充，让笔记逐步记录自己的理解。围绕已有笔记讨论和完善使用 `note-reading`；直接针对原始材料答疑可使用 `chat`。
 
+只需局部补图时，由 `note-reading` 在差异预览中列出图注、相对链接及资产范围，获准后交给 `note-draw` 生成。固定标题区域用正文补充。整体重写、另写独立笔记或拆篇由 `note` 重新组织大纲。
+
 ### 绘制算法原理图
 
 ```text
@@ -126,24 +159,30 @@ done
 K 分成 [32,16,32]，追踪最后一个输出块，展示线程分工和双缓冲。
 ```
 
-也可以让 note 在学习笔记中配图。独立运行需要 NumPy、Matplotlib、Pillow 和中文字体（如微软雅黑或 Noto Sans CJK SC）。仅使用原有笔记功能时无需安装绘图依赖。内置 32 个[案例](skills/note-draw/references/atlas.md)，可直接编辑 Python 和组合组件。GPU 图基于 CPU 计算的教学示例。
+也可以让 note 在学习笔记中配图。独立运行需要 NumPy、Matplotlib、Pillow 和中文字体（如微软雅黑或 Noto Sans CJK SC）。仅使用原有笔记功能时无需安装绘图依赖。通用绘图组件在 `scripts/note_draw/`，分块与遍历辅助代码在 `scripts/note_draw_planning/`，32 个可运行的[参考案例](skills/note-draw/references/atlas.md)在 `examples/note_draw_examples/`，均相对于 `skills/note-draw/`。新主题可在目标项目中编写脚本并组合组件。GPU 案例基于 CPU 计算的教学示例。
 
 ```powershell
 python -m pip install -r skills/note-draw/scripts/requirements.txt
-python -B -X utf8 skills/note-draw/scripts/draw.py gpu01 --out figures/gemm
-python -B -X utf8 skills/note-draw/scripts/draw.py ai04 --out figures/flash --proof figures/flash/proof
+$draw = (Resolve-Path skills/note-draw/scripts/draw.py).Path
+$project = Join-Path (Get-Location).Path 'tests/workspace/draw-demo'
+python -B -X utf8 $draw gpu01 --out "$project/figures/gemm"
+python -B -X utf8 $draw ai04 --out "$project/figures/flash" --proof "$project/.cache/figures/flash"
 ```
 
 [绘图验收与复现](docs/note-draw.md)
+
+例如“绘制工程 FlashAttention 原理图”，默认交付对齐矩阵与循环主图、必要的存储图，以及编号对应的独立 `pseudocode.md`。可运行的[工程案例](skills/note-draw/examples/note_draw_examples/flash_attention.py)及其[参数范围](skills/note-draw/examples/README.md#flashattention-案例)用于复现这种交付方式；实际内核按用户材料改绘。
 
 ### 笔记写到哪里？
 
 默认写入被分析项目的 `.note/`。AI 源码的一个学习主题可在单篇展开 1–3 个紧密相关的子模块，各用 4.3 节下一个四级标题。大型仓库或模块可按职责和数据流拆成多篇，放在 `.note/src/` 下的项目或主题目录中，通过 [总览](skills/note/outlines/repo-overview.md) 连接直达笔记和子系统索引。确认目录树和各篇大纲后开始写入。
 
-| 材料 | AI | 传统算法 | 默认目录 |
-|---|---|---|---|
-| 论文 | [方法与实验](skills/note/outlines/ai-paper.md) | [证明与复杂度](skills/note/outlines/algo-paper.md) | `.note/paper/` |
-| 源码 | [模块架构、前向计算与验证](skills/note/outlines/ai-src.md) | [实现与边界测试](skills/note/outlines/algo-src.md) | `.note/src/` |
+| 材料 | AI | 传统算法 | 加速器算子 | 系统与调度 | 默认目录 |
+|---|---|---|---|---|---|
+| 论文 | [方法与实验](skills/note/outlines/ai-paper.md) | [证明与复杂度](skills/note/outlines/algo-paper.md) | [语义、性能与实测](skills/note/outlines/accel-paper.md) | [架构、调度与实测](skills/note/outlines/sys-paper.md) | `.note/paper/` |
+| 源码 | [模块架构、前向计算与验证](skills/note/outlines/ai-src.md) | [实现与边界测试](skills/note/outlines/algo-src.md) | [并行映射、访存与实测](skills/note/outlines/accel-src.md) | [组件、并发与调度](skills/note/outlines/sys-src.md) | `.note/src/` |
+
+[技术文档](skills/note/references/form-doc.md)单独成篇时，按接口行为或方法原理选源码或论文作为基础模板，使用确认过的自定义大纲。跨领域按[核心问题](skills/note/workflows/create-note.md#交叉领域)选主模板。加速器算子源码第 3 版与系统源码第 2 版分别在 7.4 对照论文、7.5 对照相邻实现。[工具手册](skills/note/references/tools.md)列出了可展开的章节与旧版兼容范围。
 
 论文笔记在开头列作者、作者单位与论文链接，并逐项讲清基线短板与改动的对应关系。AI 源码笔记从模块接口出发，说明可学习参数、生效配置、关键计算与状态变化，并用最小例子交代预期结果和验证依据。源码引用使用文件路径与限定符号名。对同时分析论文与复现代码的源码模块，启用第 0 章「论文背景」。长期图表与结构数据放入 `.note/assets/`，可再生成的中间文件放入 `.note/.cache/`。
 
@@ -181,16 +220,16 @@ python -B -X utf8 $tool $model --module model.layers.0.mlp --tree --mermaid
 | [docs/](docs/) | 设计方案、示例和项目视觉素材 |
 | [changelog/](changelog/) | 技能版本记录及更新清单 |
 
-推荐 Python 3.11+。笔记校验需要 PyYAML，完整测试还需要 PyTorch、绘图依赖和中文字体。已有兼容环境时可直接运行测试。
+推荐 Python 3.11+。笔记校验需要 PyYAML，完整测试还需要 PyTorch、绘图依赖和中文字体。公式与 TensorFlow 文件测试分别需要 Node.js 能加载 KaTeX 和 Python 能导入 TensorBoard 的 protobuf 定义，缺失时对应测试会跳过。
 
 ```powershell
 python -m pip install -r skills/note/scripts/requirements.txt -r skills/note-draw/scripts/requirements.txt
 # 按需安装模型分析与交互查看依赖
 python -m pip install -r skills/note/scripts/requirements-model.txt
 python -B -X utf8 scripts/check_note_release.py
-python -B -m unittest discover -s tests -v
+python -B -m unittest discover -s tests/unit -v
 ```
 
-本地模型、论文、外部源码和历史归档分别放在 `tests/resources/` 的 `models/`、`papers/`、`src/`、`archive/` 下。测试运行时以 `tests/workspace/` 为目标工作区。这两个本地目录均由 Git 忽略，首次使用时按需创建。
+本地模型、论文、外部源码和历史归档分别放在 `tests/resources/` 的 `models/`、`papers/`、`src/` 下。手动验收可用 `tests/workspace/` 作为工作区，单元测试使用临时目录。这两个本地目录均由 Git 忽略，首次使用时按需创建。
 
 [行为验收与已知限制](tests/cases/acceptance.md) · [技能设计与实施计划](docs/note-ai-skills-plan.md)

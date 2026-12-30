@@ -11,21 +11,42 @@ import xml.etree.ElementTree as ET
 import numpy as np
 from PIL import Image
 
-ROOT=Path(__file__).resolve().parents[1]
+ROOT=Path(__file__).resolve().parents[2]
 TOOLS=ROOT/"skills/note-draw/scripts"
 sys.path.insert(0,str(TOOLS))
+sys.path.insert(0,str(ROOT/"skills/note-draw/examples"))
 import draw
-from note_draw import Page,Partition,Plan,stages,tiles,label,box
-from note_draw.attention import online,dense,backward
-from note_draw.geometry import segment,crossings,slab,ray_triangle,optics
-from note_draw.gpu import verify_gemm
-from note_draw.numeric import lu
+from note_draw import Page,tiles,label,box
+from note_draw_planning import Partition,Plan,stages
+from note_draw_examples.geometry import segment,crossings,slab,ray_triangle,optics
+from note_draw_examples.gpu import verify_gemm
+from note_draw_examples.numeric import lu
+from note_draw_examples.flash_attention import online,dense,backward
 
 class DrawTests(unittest.TestCase):
     def setUp(self):
         tmp=tempfile.TemporaryDirectory(prefix="note draw ")
         self.addCleanup(tmp.cleanup)
         self.root=Path(tmp.name)
+
+    def test_project_script_without_examples(self):
+        # A new topic can render with only scripts on the import path.
+        script=self.root/"custom.py"
+        script.write_text(
+            "import sys\n"
+            "from pathlib import Path\n"
+            "sys.path.insert(0, sys.argv[1])\n"
+            "from note_draw import Page, matrix\n"
+            "from note_draw_planning import Partition\n"
+            "assert Partition.uniform(5, 3).edges == (0, 3, 5)\n"
+            "p = Page('CUSTOM', 'Project diagram', 'Independent inputs')\n"
+            "matrix(p.panel(), [[1, 2], [3, 4]])\n"
+            "p.save(Path(__file__).with_suffix(''), formats=('svg',))\n"
+            "assert not any(k.startswith('note_draw_examples') for k in sys.modules)\n",
+            encoding="utf8")
+        subprocess.run([sys.executable,"-B","-I",str(script),str(TOOLS)],
+                       cwd=self.root,check=True,capture_output=True)
+        ET.parse(script.with_suffix(".svg"))
 
     def test_partition_and_storage(self):
         self.assertEqual(Partition.uniform(130,64).sizes,(64,64,2))
@@ -130,9 +151,9 @@ class DrawTests(unittest.TestCase):
         for key,p in draw.pages("all"):
             ids.append(key)
             with self.subTest(page=key):self.assertEqual(p.audit(),[])
-        self.assertEqual(len(set(ids)),43)
+        self.assertEqual(len(set(ids)),37)
         self.assertEqual(len({k.split("-")[0] for k in ids}),32)
-        self.assertEqual(len([s for s in ids if s.startswith("ai04")]),8)
+        self.assertEqual(len([s for s in ids if s.startswith("ai04")]),2)
 
     def test_cli_custom_blocks(self):
         spec=self.root/"plan.json"

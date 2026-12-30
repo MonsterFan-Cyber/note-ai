@@ -1,6 +1,7 @@
 """SIMT teaching kernel. Each CTA covers at most 64 x 64 outputs."""
 import numpy as np
-from . import (Plan, Page, stages, arrow, box, label, matrix, tiles, space, path, INK, BLUE, TEAL, RED, GOLD, SOFT, MINT, SAND, SKY)
+from note_draw import (Page,arrow,box,label,tiles,space,path,INK,BLUE,TEAL,RED,GOLD,SOFT,MINT,SAND,SKY)
+from note_draw_planning import Plan,stages
 
 def verify_gemm(plan):
     m,n,k=[a.edges[-1] for a in (plan.m,plan.n,plan.k)]

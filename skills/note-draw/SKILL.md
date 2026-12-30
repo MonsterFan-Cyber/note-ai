@@ -1,13 +1,13 @@
 ---
 name: note-draw
-description: 创建或改绘静态算法原理图，用 Matplotlib 和 NumPy 表达二维或三维计算几何、矩阵与张量、GPU 分块和 AI 算子的执行过程。用于直接索图或 note 委托的插图。完整笔记由 note 主持，单纯答疑、原图裁剪和 Mermaid 架构图沿用原工作流。
+description: 创建或改绘静态算法原理图，用 Matplotlib 和 NumPy 表达计算几何、矩阵与张量、GPU 分块和 AI 算子的执行过程；工程图配套输出独立 Markdown 伪代码，以相同编号关联。用于直接索图或 note、note-reading 委托的插图。完整笔记由 note 主持，已有笔记补图由 note-reading 主持，单纯答疑、原图裁剪和 Mermaid 架构图沿用原工作流。
 metadata:
-  version: '0.1.0'
+  version: '0.2.0'
 ---
 # 绘制静态算法原理图
 
 1. 确定读者要从图中推断的一个结论，核对输入、单位、符号与算法版本。以用户材料为准，不执行目标源码。没有具体参数时在图中标为教学示例。
-2. 独立请求按指定路径交付，未指定时用工作目录下 `figures/<slug>/`，保留重绘脚本与输入。由 note 引用时继承其确认状态、编号、目录和来源要求，确认前只规划。确认后直接出图，不再请求批准，不单独写笔记。只把约定的成图和长期源文件放入资产目录，临时预览放缓存。
-3. 数学关系用 `mathematical`，算法过程默认 `algorithmic`。涉及内核、工程实现或 `implementation` 时必读 [工程图](references/implementation.md)。把遍历、并行、状态更新画在运算对象上，不能交付伪代码图替代。
-4. 阅读 [绘制与校验](references/drawing.md)。按机制查 [参考图索引](references/atlas.md) 中对应的 Python 实现，修改数据和布局，或组合组件写新脚本。库外题目直接用原生 Matplotlib。脚本路径相对于本技能目录。
-5. 运行脚本、核算图中数值、检查最终预览，修改后重跑。默认 SVG 和 PNG，按需 PDF。交付文件、重绘命令、假设和未核实部分。嵌入模式返回相对路径、替代文字和图注依据给 note。
+2. 独立索图按指定路径交付，未指定时用目标项目根目录（无项目时用用户当前工作区）下的 `figures/<slug>/`，校样用同根的 `.cache/figures/<slug>/`。保留重绘脚本与输入。所有输出先解析为绝对路径，禁止写到技能安装目录。已有笔记补图由 note-reading 主持，创作中的插图由 note 主持。继承主持技能已确认的图号、来源、成图、长期源文件和缓存范围。确认前只规划，确认后按范围直接出图，变更范围交回主持技能，不写笔记。
+3. 数学关系用 `mathematical`，算法过程默认 `algorithmic`。矩阵计算和循环过程遵循 [矩阵与循环绘图约定](references/conventions.md)。涉及“工程原理图”、内核或 `implementation` 时必读 [工程图与伪代码](references/implementation.md)：主图展示对齐的运算对象、遍历、并行和状态更新，完整伪代码单独交付 `pseudocode.md`，以相同循环编号和步骤标识关联。用户只要求图片或指定其他组织方式时遵从用户。FlashAttention 工程图另读 [对应案例](examples/README.md#flashattention-案例)，不能用概览案例代替工程图验收。
+4. 阅读 [绘制与校验](references/drawing.md)。通用绘图组件在 `scripts/note_draw/`，分块、GEMM 遍历与双缓冲辅助代码在 `scripts/note_draw_planning/`，具体算法案例在 `examples/`。按任务选用组件，需借鉴画法时查 [参考图索引](references/atlas.md)。案例的参数、算法和布局只适用于对应示例。新主题在目标项目中编写重绘脚本，可组合组件或直接使用原生 Matplotlib，无需登记为内置案例。`scripts/draw.py` 仅运行已有图集案例，独立案例使用其说明中的入口。以上路径相对于本技能目录。
+5. 运行脚本、核算图中数值、检查最终预览，修改后重跑。默认 SVG 和 PNG，按需 PDF。工程交付按图和伪代码共同追踪普通块与边缘块，检查循环范围、存储生命周期及写回。交付文件、重绘命令、假设和未核实部分。嵌入模式将伪代码片段、相对路径、替代文字和图注依据一起返回主持技能，由其写入对应章节。

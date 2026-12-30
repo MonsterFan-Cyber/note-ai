@@ -1,5 +1,5 @@
 import numpy as np
-from . import (Partition,Plan,Page,stages,arrow,box,label,matrix,tiles,space,path,INK,BLUE,TEAL,RED,GOLD,SOFT,MINT,SAND,SKY)
+from note_draw import (Page,arrow,box,label,matrix,tiles,space,path,INK,BLUE,TEAL,RED,SOFT,MINT,SAND,SKY)
 
 import heapq
 from matplotlib.patches import Circle

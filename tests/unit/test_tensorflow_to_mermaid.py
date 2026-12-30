@@ -8,7 +8,7 @@ import tempfile
 import unittest
 
 
-SCRIPTS = Path(__file__).resolve().parents[1] / 'skills/note/scripts'
+SCRIPTS = Path(__file__).resolve().parents[2] / 'skills/note/scripts'
 sys.path.insert(0, str(SCRIPTS))
 from model_tools import source_flow, tensorflow_graph
 

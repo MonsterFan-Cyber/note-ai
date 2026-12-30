@@ -5,7 +5,7 @@ import sys
 
 import yaml
 
-from validate_note import body, relative_links
+from validate_note import body, relative_links, valid_source_path
 
 
 def read_note(note, issues):
@@ -62,7 +62,7 @@ def validate_notebook(overview):
                     issues.append(f'{note}:2: Invalid source entry')
                 elif 'path' in source:
                     path = source['path']
-                    if not isinstance(path, str) or not path.strip() or not (note.parent / path).exists():
+                    if not valid_source_path(note, path):
                         issues.append(f'{note}:2: Invalid or missing source path {path!r}')
         for number, line in rows:
             for raw, path in relative_links(line):

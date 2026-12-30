@@ -1,4 +1,4 @@
-"""python -B -m unittest discover -s tests -v"""
+"""python -B -m unittest discover -s tests/unit -v"""
 from pathlib import Path
 from argparse import Namespace
 import re
@@ -8,7 +8,7 @@ import sys
 import tempfile
 import unittest
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 NOTE = ROOT / 'skills/note'
 sys.path.insert(0, str(NOTE / 'scripts'))
 from validate_note import body, validate
@@ -22,6 +22,7 @@ class NoteTests(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory(prefix='note tests ')
         self.addCleanup(tmp.cleanup)
         self.path = Path(tmp.name)
+        (self.path / "test.py").touch()
 
     def sample(self, template, background=False, overview_domain='ai', version=None):
         if template.stem == 'repo-overview':
@@ -37,6 +38,16 @@ class NoteTests(unittest.TestCase):
             raw = raw.replace('## 5.', '### 4.1 示例机制\n\n## 5.', 1)
         if template.stem == 'algo-src' and version >= 3:
             raw = raw.replace('### 5.3', '#### 示例操作\n\n### 5.3', 1)
+        if template.stem in ('accel-paper', 'sys-paper'):
+            raw = raw.replace('## 5.', '### 4.1 示例机制\n\n## 5.', 1)
+        if template.stem in ('accel-src', 'sys-src'):
+            raw = raw.replace('### 4.3', '#### 示例操作\n\n### 4.3', 1)
+            if version < (3 if domain == 'accel' else 2):
+                previous = '模块' if domain == 'accel' else '组件'
+                raw = re.sub(r'### 7\.4 .*?(?=## 8\.)',
+                             f'### 7.4 与论文或相邻{previous}对照\n\n', raw, flags=re.S)
+        if template.stem == 'ai-src' and version >= 9:
+            raw = raw.replace('### 4.4', '#### 示例操作\n\n### 4.4', 1)
         head = f"""---
 title: Sample
 template: {template.stem}
@@ -99,7 +110,8 @@ updated: 2026-12-28
         self.assertTrue(any('Missing link' in error for error in validate(a)))
 
     def test_templates(self):
-        for stem, count in [('ai-src',7),('ai-paper',7),('algo-src',8),('algo-paper',10)]:
+        for stem, count in [('ai-src',7),('ai-paper',7),('algo-src',8),('algo-paper',10),
+                            ('accel-src',8),('accel-paper',9),('sys-src',8),('sys-paper',9)]:
             t = NOTE/'outlines'/(stem+'.md')
             for bg in ([True,False] if stem.endswith('src') else [False]):
                 with self.subTest(stem=stem, bg=bg):
@@ -111,7 +123,7 @@ updated: 2026-12-28
                     self.assertEqual(original, a.note.read_bytes())
 
     def test_paper_information_fields(self):
-        for stem in ('ai-paper', 'algo-paper'):
+        for stem in ('ai-paper', 'algo-paper', 'accel-paper', 'sys-paper'):
             with self.subTest(template=stem):
                 a = self.sample(NOTE/'outlines'/(stem+'.md'))
                 original = a.note.read_text(encoding='utf8')
@@ -136,16 +148,57 @@ updated: 2026-12-28
                 self.assertEqual(validate(a), [])
                 (self.path/'paper.pdf').unlink()
 
-    def test_version_one_notes(self):
-        for stem in ('repo-overview',):
-            with self.subTest(template=stem):
-                a = self.sample(NOTE/'outlines'/(stem+'.md'), version=1)
+    def test_first_released_versions(self):
+        a = self.sample(NOTE/'outlines/repo-overview.md', version=1)
+        self.assertEqual(validate(a), [])
+        for stem in ('accel-paper', 'sys-paper'):
+            with self.subTest(stem=stem):
+                a = self.sample(NOTE/'outlines'/f'{stem}.md', version=1)
+                self.assertTrue(any('Expected template_version' in e for e in validate(a)))
+
+    def test_compatible_templates(self):
+        for stem, version in (('algo-src', 4), ('algo-paper', 5), ('accel-paper', 2),
+                              ('accel-src', 1), ('accel-src', 2), ('sys-src', 1)):
+            with self.subTest(stem=stem, version=version):
+                a = self.sample(NOTE/'outlines'/f'{stem}.md', version=version)
                 self.assertEqual(validate(a), [])
-                if stem.endswith('paper'):
-                    original = a.note.read_text(encoding='utf8')
-                    a.note.write_text(original.replace('template_version: 1', 'template_version: 2'),
-                                      encoding='utf8')
-                    self.assertTrue(any('Expected ## 论文信息' in issue for issue in validate(a)))
+                if stem in ('accel-src', 'sys-src'):
+                    text = a.note.read_text(encoding='utf8')
+                    self.assertIn('### 7.4 与论文或相邻', text)
+                    current = 3 if stem == 'accel-src' else 2
+                    a.note.write_text(text.replace(f'template_version: {version}',
+                                                   f'template_version: {current}'), encoding='utf8')
+                    self.assertTrue(validate(a))
+
+    def test_dynamic_section_boundaries(self):
+        for stem in ('accel-src', 'sys-src', 'ai-src', 'accel-paper', 'sys-paper'):
+            for bg in ([False, True] if stem.endswith('src') else [False]):
+                with self.subTest(stem=stem, background=bg):
+                    a = self.sample(NOTE/'outlines'/f'{stem}.md', background=bg)
+                    text = a.note.read_text(encoding='utf8')
+                    paper = stem.endswith('paper')
+                    detail = '### 4.1 示例机制' if paper else '#### 示例操作'
+                    self.assertIn(detail, text)
+                    second = '### 4.2 机制二' if paper else '#### 操作二'
+                    a.note.write_text(text.replace(detail, detail+'\n'+second), encoding='utf8')
+                    self.assertEqual(validate(a), [])
+                    for replacement in ('', '#' + detail):
+                        a.note.write_text(text.replace(detail, replacement), encoding='utf8')
+                        self.assertTrue(any('至少需要一个' in e for e in validate(a)))
+                    a.note.write_text(text.replace('## 1.', detail+'\n## 1.', 1), encoding='utf8')
+                    self.assertTrue(validate(a))
+                    a.note.write_text(text.replace('## 1.', '**补充** 说明。\n## 1.', 1), encoding='utf8')
+                    self.assertEqual(validate(a), [])
+
+    def test_single_note_sources(self):
+        a = self.sample(NOTE/'outlines/sys-src.md')
+        text = a.note.read_text(encoding='utf8')
+        for path in ('missing.py', '42', '"  "'):
+            a.note.write_text(text.replace('test.py', path), encoding='utf8')
+            self.assertTrue(any('missing source path' in e for e in validate(a)))
+        for source in (f"path: '{self.path / 'test.py'}'", 'doi: 10.1234/abc'):
+            a.note.write_text(text.replace('path: test.py', source), encoding='utf8')
+            self.assertEqual(validate(a), [])
 
     def test_stable_source_references(self):
         (self.path/'test.py').touch()
@@ -187,7 +240,7 @@ updated: 2026-12-28
         current.note.write_text(with_modules, encoding='utf8')
         self.assertEqual(validate(current), [])
         current.note.write_text(content.replace('### 4.1 示例模块', ''), encoding='utf8')
-        self.assertTrue(any('第 4 章至少需要一个三级标题' in issue for issue in validate(current)))
+        self.assertTrue(any('至少需要一个三级标题' in issue for issue in validate(current)))
         current.note.write_text(content.replace('### 3.1 总体结构图', '### 3.1 阅读说明'),
                                 encoding='utf8')
         self.assertTrue(any('Expected ### 3.1 总体结构图' in issue for issue in validate(current)))
@@ -218,13 +271,18 @@ updated: 2026-12-28
                 current.note.write_text(original.replace(heading, ''), encoding='utf8')
                 self.assertTrue(validate(current))
                 current.note.write_text(original.replace(detail, ''), encoding='utf8')
-                self.assertTrue(any('requires at least one named substep' in issue
+                self.assertTrue(any('至少需要一个' in issue
                                     for issue in validate(current)))
 
     def test_ai_src_diagrams(self):
         current = self.sample(NOTE / 'outlines/ai-src.md')
         content = current.note.read_text(encoding='utf8')
         self.assertEqual(validate(current), [])
+        for style in ('fill:#5f6877, stroke: #3F4854, color:#ffffff',
+                      'color: #FFF, fill: #5F6877, stroke:#3F4854'):
+            current.note.write_text(content.replace('fill:#5F6877,stroke:#3F4854,color:#fff', style),
+                                    encoding='utf8')
+            self.assertEqual(validate(current), [])
         for token in (':::data', '#5F6877', '形状变化', 'mermaid'):
             current.note.write_text(content.replace(token, '', 1), encoding='utf8')
             self.assertTrue(validate(current), token)
@@ -311,7 +369,7 @@ updated: 2026-12-28
         modules = ('#### 投影\n\n映射查询和键值。\n\n'
                    '#### 掩码\n\n限制可见位置。\n\n'
                    '#### 聚合\n\n按权重汇总值向量。\n\n')
-        content = content.replace('### 4.4 输出处理', modules + '### 4.4 输出处理')
+        content = content.replace('#### 示例操作', modules)
         a.note.write_text(content, encoding='utf8')
         self.assertEqual(validate(a), [])
 
@@ -327,6 +385,10 @@ updated: 2026-12-28
     def test_ai_paper_background_tables(self):
         a = self.sample(NOTE/'outlines/ai-paper.md')
         text = a.note.read_text(encoding='utf8')
+        a.note.write_text(text.replace('[Paper]', '[3D Gaussian Splatting]'), encoding='utf8')
+        self.assertEqual(validate(a), [])
+        a.note.write_text(text.replace('[Paper]', '[12]'), encoding='utf8')
+        self.assertTrue(any('linked paper title' in issue for issue in validate(a)))
         a.note.write_text(text.replace('| 输入 | 词元 |', '输入是词元。'), encoding='utf8')
         self.assertTrue(any('populated Markdown table' in issue for issue in validate(a)))
         a.note.write_text(text.replace('Example（1997），[Paper](https://example.com/rnn)', '[12]'),
@@ -347,9 +409,23 @@ updated: 2026-12-28
                           '## Custom\ntext',encoding='utf8')
         self.assertFalse(validate(a))
 
+    def test_document_uses_approved_outline(self):
+        for stem in ('sys-src', 'accel-paper'):
+            with self.subTest(stem=stem):
+                a = self.sample(NOTE/'outlines'/f'{stem}.md')
+                a.outline = self.path / 'approved.md'
+                a.outline.write_text('## 适用版本\n## 行为与限制\n', encoding='utf8')
+                meta = a.note.read_text(encoding='utf8').split('# Sample')[0]
+                meta = meta.replace('form:', 'custom_outline: true\nform:')
+                doc = meta + '# Sample\n## 适用版本\n示例。\n## 行为与限制\n**补充** 边界条件。\n'
+                a.note.write_text(doc, encoding='utf8')
+                self.assertEqual(validate(a), [])
+                a.note.write_text(doc + '### 新小节\n', encoding='utf8')
+                self.assertTrue(validate(a))
+
     def test_overview_template(self):
         template = NOTE/'outlines/repo-overview.md'
-        for domain in ('ai', 'algo'):
+        for domain in ('ai', 'algo', 'accel', 'sys'):
             with self.subTest(domain=domain):
                 a = self.sample(template, overview_domain=domain)
                 self.assertEqual(validate(a), [])
@@ -448,10 +524,19 @@ updated: 2026-12-28
         (self.path/'config.json').write_text('{"model_type":"unknown"}')
         self.assertEqual(config_reader.metadata(self.path)['tensors'],{})
 
+    def test_guide_matches_template_versions(self):
+        guide = (NOTE/'references/tools.md').read_text(encoding='utf8')
+        for domain, label in [('ai', 'AI '), ('algo', '算法'), ('sys', '系统与调度'), ('accel', '加速器算子')]:
+            for form, suffix in [('paper', '论文'), ('src', '源码')]:
+                path = NOTE / 'outlines' / f'{domain}-{form}.md'
+                version = re.search(r'template_version: (\d+)', path.read_text(encoding='utf8'))[1]
+                self.assertIn(f'| {label}{suffix} | {version} |', guide)
+
     def test_resource_links(self):
-        for file in (ROOT/'skills').rglob('*.md'):
+        for file in [ROOT/'README.md', *(ROOT/'skills').rglob('*.md')]:
             for link in re.findall(r'\]\(([^)]+\.md)\)',file.read_text(encoding='utf8')):
-                self.assertTrue((file.parent/link).is_file(),link)
+                if '://' not in link:
+                    self.assertTrue((file.parent/link).is_file(), link)
 
     def test_hooks_removed(self):
         import torch

@@ -79,8 +79,59 @@ def ai_src_execution_headings(note_headings, fail):
     return fixed
 
 
+# (parent heading, minimum children, allow grandchildren). Other headings stay fixed.
+PAPER_CORE = '## 4. 核心机制与推导'
+DETAIL_SECTIONS = {
+    'ai-paper': [(PAPER_CORE, 1, True)],
+    'algo-paper': [(PAPER_CORE, 1, True)],
+    'accel-paper': [(PAPER_CORE, 1, True)],
+    'sys-paper': [('## 4. 核心机制与策略', 1, False)],
+    'ai-src': [('### 3.5 其他成员函数', 0, False), ('### 4.3 关键子步骤', 1, False)],
+    'algo-src': [('### 5.2 关键子步骤', 1, False)],
+    'accel-src': [('### 4.2 关键子步骤', 1, False)],
+    'sys-src': [('### 4.2 关键子步骤', 1, False)],
+}
+
+
+def fixed_headings(stem, note_headings, fail):
+    """Match only the fixed skeleton, counting named children inside each section."""
+    sections = {h: (minimum, nested) for h, minimum, nested in DETAIL_SECTIONS[stem]}
+    fixed = []
+    i = 0
+    while i < len(note_headings):
+        start, parent = note_headings[i]
+        fixed.append((start, parent))
+        i += 1
+        if parent not in sections:
+            continue
+        minimum, nested = sections[parent]
+        level = parent.index(' ') + 1
+        count = 0
+        while i < len(note_headings):
+            heading = note_headings[i][1]
+            if heading.startswith('#' * level + ' '):
+                count += 1
+            elif not (nested and count and heading.startswith('#' * (level + 1) + ' ')):
+                break
+            i += 1
+        if count < minimum:
+            fail(start, f'{parent} 至少需要一个{"三级" if level == 3 else "四级"}标题')
+    return fixed
+
+
+def normalize_color(value):
+    value = value.strip().upper()
+    if re.fullmatch(r'#[0-9A-F]{3}', value):
+        return '#' + ''.join(char * 2 for char in value[1:])
+    return value
+
+
+def valid_source_path(note, path):
+    return isinstance(path, str) and bool(path.strip()) and (note.parent / path).exists()
+
+
 def check_source_diagrams(rows, headings, diagrams, version, fail):
-    palette = dict(PALETTE.values())
+    palette = {normalize_color(fill): normalize_color(stroke) for fill, stroke in PALETTE.values()}
     if version == 8:
         chart_headings = ('### 2.1 子模块与依赖', '### 3.1 执行路径概览')
         shape_heading = chart_headings[-1]
@@ -118,11 +169,14 @@ def check_source_diagrams(rows, headings, diagrams, version, fail):
                 fail(number, '需要 Mermaid 流程图')
             continue
         styles = {}
-        for name, fill, stroke in re.findall(
-                r'classDef\s+([\w-]+)\s+fill:(#\w+),\s*stroke:(#\w+),\s*color:#fff\b',
-                chart, re.I):
-            if palette.get(fill.upper()) == stroke.upper():
-                styles[name] = fill.upper()
+        for name, rule in re.findall(r'classDef\s+([\w-]+)[ \t]+([^;\n]+)', chart):
+            colors = {key.strip().lower(): normalize_color(value)
+                      for part in rule.split(',') if ':' in part
+                      for key, value in [part.split(':', 1)]}
+            fill = colors.get('fill')
+            if (fill in palette and palette[fill] == colors.get('stroke')
+                    and colors.get('color') == '#FFFFFF'):
+                styles[name] = fill
         nodes = re.findall(r'[\w-]+(?:\["[^"]*"\]|\{"[^"]*"\}|\("[^"]*"\))(?:[:]{3}([\w-]+))?', chart)
         if not nodes or any(name not in styles for name in nodes) or len(set(styles.values())) > 5:
             fail(number, '检查 Mermaid 节点配色、classDef 和 ::: 类别绑定')
@@ -187,8 +241,8 @@ def validate(a):
     is_overview = a.template.stem == 'repo-overview'
     if is_overview:
         form = 'src'
-        if meta.get('domain') not in ('ai', 'algo'):
-            fail(2, 'Expected domain=ai or algo')
+        if meta.get('domain') not in ('ai', 'algo', 'accel', 'sys'):
+            fail(2, 'Expected domain=ai, algo, accel or sys')
     else:
         domain, form = a.template.stem.split('-')
         if meta.get('domain') != domain:
@@ -196,7 +250,10 @@ def validate(a):
     template = a.template.read_text(encoding='utf-8-sig')
     version = int(re.search(r'template_version: (\d+)', template)[1])
     supplied_version = meta.get('template_version')
-    if type(supplied_version) is not int or not 1 <= supplied_version <= version:
+    stem = a.template.stem
+    # These two paper templates debuted with the v2 paper information block.
+    minimum = 2 if stem in ('accel-paper', 'sys-paper') else 1
+    if type(supplied_version) is not int or not minimum <= supplied_version <= version:
         fail(2, f'Expected template_version={version}')
         return errors
     default_ai_src = not a.outline and a.template.stem == 'ai-src'
@@ -204,8 +261,8 @@ def validate(a):
     needs_retired_outline = (
         default_ai_src and (supplied_version <= 3 < version or supplied_version <= 8 < version)
         or default_ai_paper and supplied_version <= 4 and supplied_version < version
-        or not a.outline and a.template.stem == 'algo-src' and supplied_version < version
-        or not a.outline and a.template.stem == 'algo-paper' and supplied_version < version
+        or not a.outline and stem == 'algo-src' and supplied_version < min(4, version)
+        or not a.outline and stem == 'algo-paper' and supplied_version < min(5, version)
     )
     if needs_retired_outline:
         fail(2, f'No bundled outline for {a.template.stem} template_version={supplied_version}. '
@@ -227,6 +284,8 @@ def validate(a):
         fail(2, 'Invalid source list')
     else:
         for source in sources:
+            if 'path' in source and not valid_source_path(a.note, source['path']):
+                fail(2, f"Invalid or missing source path {source['path']!r}")
             if SOURCE_LINE_FIELDS.intersection(source) or any(
                 isinstance(source.get(key), str) and SOURCE_LINE_REFERENCE.search(source[key])
                 for key in ('path', 'url', 'symbol')
@@ -239,6 +298,12 @@ def validate(a):
     if not meta.get('title'):
         fail(2, 'Missing title')
     outline = a.outline.read_text(encoding='utf-8-sig') if a.outline else template
+    previous_comparison = {
+        'accel-src': (3, '### 7.4 与论文或相邻模块对照'),
+        'sys-src': (2, '### 7.4 与论文或相邻组件对照'),
+    }
+    split_version, combined = previous_comparison.get(stem, (0, None))
+    use_combined = not a.outline and supplied_version < split_version <= version
     expected = ['# '+str(meta.get('title'))]
     for _, heading in headings(body(outline.splitlines())):
         if heading.startswith('# '):
@@ -247,6 +312,12 @@ def validate(a):
             continue
         if heading == PAPER_INFO_HEADING and legacy_paper and not a.outline:
             continue
+        # Older source templates used a single 7.4 for both comparisons.
+        if use_combined:
+            if heading == '### 7.4 与论文的对照':
+                heading = combined
+            elif heading.startswith('### 7.5 '):
+                continue
         expected.append(heading)
     try:
         content = ['']*(end+1)+lines[end+1:]
@@ -256,38 +327,11 @@ def validate(a):
         fail(len(lines), str(e))
         return errors
     got = headings(rows)
-    if not a.outline and not is_overview and domain == 'algo':
-        dynamic_heading = ('## 4. 核心机制与推导' if form == 'paper'
-                           else '### 5.2 关键子步骤')
-        detail_prefix = '### ' if form == 'paper' else '#### '
-        fixed = []
-        in_details = False
-        detail_count = 0
-        for number, heading in got:
-            if heading == dynamic_heading:
-                in_details = True
-            elif in_details:
-                if heading.startswith(detail_prefix):
-                    detail_count += 1
-                    continue
-                if form == 'paper' and heading.startswith('#### '):
-                    continue
-                in_details = False
-            fixed.append((number, heading))
-        if not detail_count:
-            fail(len(lines) + 1, f'{dynamic_heading} requires at least one named substep')
-        got = fixed
     if default_ai_src and supplied_version >= 8:
         check_source_diagrams(rows, got, diagrams, supplied_version, fail)
-    if default_ai_src and supplied_version >= 9:
-        fixed = []
-        allow_detail = False
-        for number, heading in got:
-            if heading.startswith(('# ', '## ', '### ')):
-                allow_detail = heading in ('### 3.5 其他成员函数', '### 4.3 关键子步骤')
-            if not (allow_detail and heading.startswith('#### ')):
-                fixed.append((number, heading))
-        got = fixed
+    if (not a.outline and stem in DETAIL_SECTIONS
+            and supplied_version >= {'ai-src': 9, 'ai-paper': 5}.get(stem, 1)):
+        got = fixed_headings(stem, got, fail)
     elif default_ai_src and supplied_version >= 7:
         got = ai_src_execution_headings(got, fail)
     elif default_ai_src and supplied_version >= 4:
@@ -301,21 +345,6 @@ def validate(a):
         got = fixed
     if default_ai_paper and supplied_version == 4:
         got = [(number, heading) for number, heading in got if not heading.startswith('#### ')]
-    if default_ai_paper and supplied_version >= 5:
-        fixed = []
-        in_core = False
-        module_count = 0
-        for number, heading in got:
-            if heading.startswith('## '):
-                in_core = heading == '## 4. 核心机制与推导'
-            if in_core and heading.startswith('### '):
-                module_count += 1
-                continue
-            if not heading.startswith('#### '):
-                fixed.append((number, heading))
-        if not module_count:
-            fail(len(lines)+1, '第 4 章至少需要一个三级标题')
-        got = fixed
     for j in range(max(len(got), len(expected))):
         n, actual = got[j] if j < len(got) else (len(lines)+1, '<missing>')
         target = expected[j] if j < len(expected) else '<unexpected>'
@@ -349,7 +378,7 @@ def validate(a):
                         '材料不足').strip(' ：:()（）')
                     if not missing_reason and not (
                         re.search(r'\b\d{4}\b', reference)
-                        and re.search(r'\[[^\]\d][^\]]*\]\([^)]+\)', reference)
+                        and re.search(r'\[(?!\s*\d+\s*\])[^\]]+\]\([^)]+\)', reference)
                     ):
                         fail(number, 'Expected a year and linked paper title, or a reason the source is unavailable')
     for number, line in body(content, include_mermaid=True):

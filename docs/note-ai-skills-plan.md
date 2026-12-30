@@ -88,12 +88,18 @@ note-ai/
 │       │   ├── form-src.md
 │       │   ├── domain-ai.md
 │       │   ├── domain-algo.md
+│       │   ├── domain-accel.md
+│       │   ├── domain-sys.md
 │       │   └── tools.md
 │       ├── outlines/
 │       │   ├── ai-paper.md
 │       │   ├── ai-src.md
 │       │   ├── algo-paper.md
-│       │   └── algo-src.md
+│       │   ├── algo-src.md
+│       │   ├── accel-paper.md
+│       │   ├── accel-src.md
+│       │   ├── sys-paper.md
+│       │   └── sys-src.md
 │       └── scripts/
 │           ├── inspect_model.py
 │           ├── model_tools/
@@ -109,10 +115,10 @@ note-ai/
 ├── scripts/install-skills.ps1
 ├── tests/
 │   ├── cases/
-│   ├── fixtures/
-│   ├── resources/                 # 本地 models、papers、src 和 archive
+│   ├── unit/                   # 自动化回归测试
+│   ├── resources/                 # 本地 models、papers 和 src
 │   ├── workspace/                 # 本地测试输出
-│   └── test_note.py
+│   └── README.md              # 测试运行与资源约定
 └── README.md
 ```
 
@@ -143,6 +149,10 @@ note-ai/
 | 源码 | AI | `references/form-src.md` | `references/domain-ai.md` | `outlines/ai-src.md` |
 | 论文 | 传统算法 | `references/form-paper.md` | `references/domain-algo.md` | `outlines/algo-paper.md` |
 | 源码 | 传统算法 | `references/form-src.md` | `references/domain-algo.md` | `outlines/algo-src.md` |
+| 论文 | 加速器算子 | `references/form-paper.md` | `references/domain-accel.md` | `outlines/accel-paper.md` |
+| 源码 | 加速器算子 | `references/form-src.md` | `references/domain-accel.md` | `outlines/accel-src.md` |
+| 论文 | 系统与调度 | `references/form-paper.md` | `references/domain-sys.md` | `outlines/sys-paper.md` |
+| 源码 | 系统与调度 | `references/form-src.md` | `references/domain-sys.md` | `outlines/sys-src.md` |
 
 ### 5.2 四份模板的章节设计
 
@@ -198,6 +208,58 @@ note-ai/
 
 将伪代码与实际实现逐步对照，解释数据结构选择、不变式、终止条件、易错点与测试覆盖。
 
+#### 加速器算子论文 · `accel-paper.md`
+
+1. 预备知识与问题定义
+2. 研究问题与原创贡献
+3. 整体架构与执行流程
+4. 核心机制与推导
+5. 正确性分析
+6. 性能模型与复杂度
+7. 实验与实测
+8. 局限与可迁移设计
+
+面向 GPU、NPU、TPU 等加速器算子论文。用数学式给出算子语义与 dtype、布局，交代硬件执行模型和代价假设；讲清并行分解、分块与存储层次的复用，给出复杂度、访存流量、算术强度与 roofline 瓶颈判定；并用延迟、吞吐与加速比对照基线，核对分块边界、归约顺序与数值误差等正确性依据。
+
+#### 加速器算子源码 · `accel-src.md`
+
+1. 算子定位与接口契约
+2. 执行模型与整体数据流
+3. 参数、配置与状态
+4. 执行入口与关键实现
+5. 正确性分析
+6. 性能模型与工程成本
+7. 实测、验证与论文对照
+8. 关键设计要点
+
+从算子语义与 kernel 入口追踪到线程映射、分块、共享内存与寄存器布局，核对 launch 与编译配置、同步和累加器生命周期；给出复杂度与访存流量、roofline 判定，并记录实测延迟、吞吐与加速比及正确性与精度依据。
+
+#### 系统与调度论文 · `sys-paper.md`
+
+1. 预备知识与问题背景
+2. 研究问题与原创贡献
+3. 系统架构与执行流程
+4. 核心机制与策略
+5. 调度策略与正确性
+6. 性能模型与分析
+7. 实验与实测
+8. 局限与可迁移设计
+
+面向操作系统、推理服务与调度器等系统论文。交代工作负载、资源与并发模型；讲清组件交互、请求生命周期、并发与同步，以及调度策略与不变式、资源与队列模型；用系统口径给出吞吐、尾延迟、利用率、公平与可扩展性，并附 trace 实验与故障降级边界。
+
+#### 系统与调度源码 · `sys-src.md`
+
+1. 系统定位与接口契约
+2. 整体架构与执行流
+3. 资源、状态与配置
+4. 调度入口与关键实现
+5. 调度策略正确性
+6. 性能模型与工程成本
+7. 实测、验证与论文对照
+8. 关键设计要点
+
+从组件职责与接口契约追踪到组件交互、请求生命周期、并发模型与线程/队列拓扑，核对核心数据结构、状态与配置、调度主流程、并发同步与故障降级；给出调度不变式与正确性、复杂度与吞吐/尾延迟/利用率/公平的指标口径及实测。
+
 ### 5.3 特殊输入与例外
 
 | 情形 | 处理规则 |
@@ -233,6 +295,8 @@ note-ai/
 | `form-src.md` | 从哪个入口进入？关键调用、输入输出、分支、状态更新和提前返回如何影响结果？ |
 | `domain-ai.md` | 模型为何这样设计？公式怎样对应算子？参数与 buffer、训练与推理、性能与精度有何差异？ |
 | `domain-algo.md` | 朴素方法如何优化？数据结构为何合适？用伪代码、不变式或其他证明、终止条件和复杂度推导说明正确性与代价。 |
+| `domain-accel.md` | 算子语义如何落到轴、dtype 与布局？如何在加速器上并行分解与分块？访存、算术强度、roofline 与数值精度如何取舍？ |
+| `domain-sys.md` | 系统由哪些组件构成、如何并发与同步？调度策略与资源队列模型如何保证吞吐、尾延迟、公平与可扩展？ |
 
 ### 6.2 讲解方式
 

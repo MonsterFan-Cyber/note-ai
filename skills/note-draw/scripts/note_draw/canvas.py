@@ -50,7 +50,7 @@ def space(ax,x,y,equal=True):
 
 def tiles(ax,rows,cols,fill=lambda i,j:SOFT,txt=None,size=12,edge="white",**kw):
     """Rows run downward. Returns centres in data units for annotation."""
-    from .layout import Partition
+    from note_draw_planning.partitions import Partition
     y,x=Partition(rows).edges,Partition(cols).edges
     centers={}
     for i,h in enumerate(rows):
