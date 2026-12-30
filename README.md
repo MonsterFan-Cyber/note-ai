@@ -5,10 +5,10 @@
 <h1 align="center">note-ai · 读懂论文，追踪源码，写下理解</h1>
 
 <p align="center">
-  <img src="docs/assets/skills.svg" alt="4 skills">
-  <img src="docs/assets/templates.svg" alt="9 templates">
-  <img src="docs/assets/python.svg" alt="Python 3.11+">
-  <img src="docs/assets/platform.svg" alt="Windows installer">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/LICENSE-MIT-44cc11.svg" alt="License: MIT"></a>
+  <img src="https://img.shields.io/badge/AGENT-4%20SKILLS-60edd0.svg" alt="4 skills">
+  <img src="https://img.shields.io/badge/TEMPLATES-9-9dbdff.svg" alt="9 templates">
+  <img src="https://img.shields.io/badge/PYTHON-3.11%2B-e9c380.svg" alt="Python 3.11+">
 </p>
 
 <p align="center">
@@ -28,16 +28,16 @@
 `note` 主要面向以下四类主题，不再按更细的子领域拆分：
 
 - **AI**：模型、训练、注意力、推理、计算图、GNN。
-- **传统算法**：排序、几何、图论、动态规划、数据结构。
+- **传统算法**：排序、几何、图论、动态规划、数据结构、运筹优化、数值计算。
 - **加速器算子**：CUDA/CANN/Triton/TileLang 等 kernel、并行与分块、访存与性能。
 - **系统与调度**：操作系统任务调度、LLM/推理服务、并发与队列、DAG 硬件约束调度、资源管理。
 
-这四类覆盖计算机中「模型·算法·系统·底层性能」四条主线；数学与物理多以算法、数值仿真、AI/算子实现的形式落入其中，纯理论推导类材料暂不专门适配。
+这四类覆盖计算机中「模型·算法·系统·底层性能」四条主线。
 
 | 你想做什么 | 使用哪个技能 | 什么时候写文件 |
 |---|---|---|
 | 记 · 从原始材料创作笔记 | [`note`](skills/note/SKILL.md) | 确认大纲和目标路径后 |
-| 绘 · 绘制静态算法原理图 | [`note-draw`](skills/note-draw/SKILL.md) 0.2.1 | 独立索图直接生成，工程图附独立 Markdown 伪代码，笔记插图随主持技能确认 |
+| 绘 · 绘制静态算法原理图 | [`note-draw`](skills/note-draw/SKILL.md)  | 独立索图直接生成，笔记插图存入 `.note/assets/`，工程图附独立 Markdown 伪代码 |
 | 习 · 围绕已有笔记讨论、纠错与补充 | [`note-reading`](skills/note-reading/SKILL.md) | 预览具体差异并同意后 |
 | 议 · 直接讨论原始论文或代码 | [`chat`](skills/chat/SKILL.md) | 始终只读 |
 
@@ -159,7 +159,7 @@ done
 K 分成 [32,16,32]，追踪最后一个输出块，展示线程分工和双缓冲。
 ```
 
-也可以让 note 在学习笔记中配图。独立运行需要 NumPy、Matplotlib、Pillow 和中文字体（如微软雅黑或 Noto Sans CJK SC）。仅使用原有笔记功能时无需安装绘图依赖。通用绘图组件在 `scripts/note_draw/`，分块组件在 `scripts/note_draw/`，案例辅助代码在 `examples/note_draw_examples/`，32 个可运行的[参考案例](skills/note-draw/references/atlas.md)在 `examples/note_draw_examples/`，均相对于 `skills/note-draw/`。新主题可在目标项目中编写脚本并组合组件。GPU 案例基于 CPU 计算的教学示例。
+也可以让 note 在学习笔记中配图。独立运行需要 NumPy、Matplotlib、Pillow 和中文字体（如微软雅黑或 Noto Sans CJK SC）。仅使用原有笔记功能时无需安装绘图依赖。通用绘图组件与分块工具在 `scripts/note_draw/`，37 张可运行图集案例及其 GEMM、双缓冲辅助代码在 `examples/note_draw_examples/`，FlashAttention 工程案例在 `examples/engineering/`。路径均相对于 `skills/note-draw/`。新主题可在目标项目中编写脚本并组合组件。GPU 案例基于 CPU 计算的教学示例。
 
 ```powershell
 python -m pip install -r skills/note-draw/scripts/requirements.txt
@@ -171,7 +171,7 @@ python -B -X utf8 $draw ai04 --out "$project/figures/flash" --proof "$project/.c
 
 [绘图验收与复现](docs/note-draw.md)
 
-例如“绘制工程 FlashAttention 原理图”，默认交付对齐矩阵与循环主图、必要的存储图，以及编号对应的独立 `pseudocode.md`。可运行的[工程案例](skills/note-draw/examples/engineering/flash_attention.py)及其[参数范围](skills/note-draw/examples/README.md#flashattention-案例)用于复现这种交付方式；实际内核按用户材料改绘。
+例如“绘制工程 FlashAttention 原理图”，默认交付对齐矩阵与循环主图、必要的存储图，以及编号对应的独立 `pseudocode.md`。可运行的[工程案例](skills/note-draw/examples/engineering/flash_attention.py)及其[参数范围](skills/note-draw/examples/engineering/README.md)用于复现这种交付方式；实际内核按用户材料改绘。
 
 ### 笔记写到哪里？
 
@@ -207,7 +207,7 @@ python -B -X utf8 $tool $model --config --json
 python -B -X utf8 $tool $model --module model.layers.0.mlp --tree --mermaid
 ```
 
-[工具手册](skills/note/references/tools.md) · [架构笔记示例](docs/examples/smollm2-architecture.md) · [图表规则](skills/note/rules/diagrams.md)
+[工具手册](skills/note/references/tools.md) · [架构笔记示例](docs/examples/smollm2-architecture.md) · [图表规则](skills/note/rules/diagrams.md) · [公式写作与校验](skills/note/rules/writing.md)
 
 <a id="dev"></a>
 ## 开发与测试
@@ -233,4 +233,3 @@ python -B -m unittest discover -s tests/unit -v
 本地模型、论文、外部源码和历史归档分别放在 `tests/resources/` 的 `models/`、`papers/`、`src/` 下。手动验收可用 `tests/workspace/` 作为工作区，单元测试使用临时目录。这两个本地目录均由 Git 忽略，首次使用时按需创建。
 
 [行为验收与已知限制](tests/cases/acceptance.md) · [技能设计与实施计划](docs/note-ai-skills-plan.md)
-

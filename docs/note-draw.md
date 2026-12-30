@@ -11,7 +11,7 @@ $root = Join-Path (Get-Location).Path ("tests/workspace/draw-" + [guid]::NewGuid
 python -B -X utf8 $draw la02 --out "$root/figures/blocks" --proof "$root/.cache/figures/blocks"
 ```
 
-1. 打开 SVG、PNG 与校样，核对块的边界、配对方向、数字、图例及文字遮挡。按最终嵌入宽度再看一次。
+1. 笔记插图放在 `.note/assets/figures/<主题>/`，校样放在 `.note/.cache/figures/<主题>/`。独立索图使用项目根目录 `figures/<主题>/` 和 `.cache/figures/<主题>/`。打开 SVG、PNG 与校样，核对块边界、配对方向、数字、图例及文字遮挡。按最终嵌入宽度再看一次。
 2. 选择一个输出块，沿图追踪所需的输入块和累加次序。独立计算结果，检查普通块与边缘块。教学参数需要在图中标明。
    矩阵乘法主图核对共享轴、分块边界和配对归约区间。沿循环层级编号核对包含关系、同层先后与并行标识，具体规则见 [通用约定](../skills/note-draw/references/conventions.md)。
 3. 在笔记内使用时，先确认成图和缓存路径。用 `--relative-to` 传入实际笔记路径，用 `--prefix` 区分图号，核对输出的 Markdown、图注和来源。脚本只生成资产并输出链接。
