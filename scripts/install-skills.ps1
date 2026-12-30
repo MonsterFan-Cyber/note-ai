@@ -7,7 +7,7 @@ if (-not $SkillsRoot) {
 }
 $source = Join-Path (Split-Path -Parent $PSScriptRoot) 'skills'
 $failed = @()
-foreach ($name in 'chat','note','note-reading') {
+foreach ($name in 'chat','note','note-reading','note-draw') {
     try {
         $src = (Resolve-Path -LiteralPath (Join-Path $source $name)).ProviderPath
         if (-not (Test-Path -LiteralPath (Join-Path $src 'SKILL.md') -PathType Leaf)) { throw "Missing SKILL.md" }

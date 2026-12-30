@@ -5,7 +5,7 @@
 <h1 align="center">note-ai · 读懂论文，追踪源码，写下理解</h1>
 
 <p align="center">
-  <img src="docs/assets/skills.svg" alt="3 skills">
+  <img src="docs/assets/skills.svg" alt="4 skills">
   <img src="docs/assets/templates.svg" alt="5 templates">
   <img src="docs/assets/python.svg" alt="Python 3.11+">
   <img src="docs/assets/platform.svg" alt="Windows installer">
@@ -21,18 +21,19 @@
 
 **先写笔记，再围绕笔记讨论，最后把新的理解补回笔记。** **note-ai** 将论文、文档和源码整理成结构化学习笔记，供你逐节阅读、提问、回查依据和持续完善，覆盖 AI 模型与传统数据结构和算法。
 
-`note` 当前版本为 `0.14.2`。
+`note` 当前版本为 `0.15.0`。
 
 | 你想做什么 | 使用哪个技能 | 什么时候写文件 |
 |---|---|---|
 | 记 · 从原始材料创作笔记 | [`note`](skills/note/SKILL.md) | 确认大纲和目标路径后 |
+| 绘 · 绘制静态算法原理图 | [`note-draw`](skills/note-draw/SKILL.md) 0.1.0 | 独立索图直接生成，笔记插图随大纲确认 |
 | 习 · 围绕已有笔记讨论、纠错与补充 | [`note-reading`](skills/note-reading/SKILL.md) | 预览具体差异并同意后 |
 | 议 · 直接讨论原始论文或代码 | [`chat`](skills/chat/SKILL.md) | 始终只读 |
 
 <a id="start"></a>
 ## 多平台安装
 
-先安装你使用的 Harness，再从本仓库根目录安装三个技能。每个技能都要保留完整目录，例如 `<技能目录>/note/SKILL.md` 与同级的 `outlines/`、`scripts/`。只复制入口文件会丢失模板和工具。
+先安装你使用的 Harness，再从本仓库根目录安装四个技能。每个技能都要保留完整目录，例如 `<技能目录>/note/SKILL.md` 与同级的 `outlines/`、`scripts/`。只复制入口文件会丢失模板和工具。
 
 ### 1. 选择安装位置
 
@@ -70,7 +71,7 @@ $dest = Join-Path $HOME '.dsh/skills'             # DSH
 
 ```sh
 dest="$HOME/.dsh/skills"
-mkdir -p "$dest" && for name in chat note note-reading; do
+mkdir -p "$dest" && for name in chat note note-reading note-draw; do
   if [ -e "$dest/$name" ] || [ -L "$dest/$name" ]; then
     printf '已存在，跳过 %s\n' "$dest/$name"
     continue
@@ -79,11 +80,11 @@ mkdir -p "$dest" && for name in chat note note-reading; do
 done
 ```
 
-复制安装后，仓库更新不会自动同步。也可在 Windows 文件管理器中将 [skills/](skills/) 下的三个子目录直接复制到目标技能目录，遇到同名目录先核对，勿合并覆盖。
+复制安装后，仓库更新不会自动同步。也可在 Windows 文件管理器中将 [skills/](skills/) 下的四个子目录直接复制到目标技能目录，遇到同名目录先核对，勿合并覆盖。
 
 ### 4. 验证安装
 
-重新打开目标项目或新建会话，检查技能列表中是否出现 `chat`、`note` 和 `note-reading`。在 DSH 或 CodeArts 中可先用下方的自然语言示例测试，确认宿主选中了预期技能。Claude Code 可输入 `/note`，Codex 可输入 `$note`。若技能缺失，检查是否多套了一层 `skills/`，以及项目是否启用了对应技能。
+重新打开目标项目或新建会话，检查技能列表中是否出现 `chat`、`note`、`note-reading` 和 `note-draw`。在 DSH 或 CodeArts 中可先用下方的自然语言示例测试，确认宿主选中了预期技能。Claude Code 可输入 `/note`，Codex 可输入 `$note`。若技能缺失，检查是否多套了一层 `skills/`，以及项目是否启用了对应技能。
 
 安装脚本不安装 Python 依赖。需要模型分析或笔记校验时，参见[开发与测试](#dev)。
 
@@ -117,6 +118,23 @@ done
 ```
 
 继续阅读时，可以重复提问、回查和补充，让笔记逐步记录自己的理解。围绕已有笔记讨论和完善使用 `note-reading`；直接针对原始材料答疑可使用 `chat`。
+
+### 绘制算法原理图
+
+```text
+使用 note-draw 画 CUDA GEMM 工程实现。M 分成 [64,32]，N 分成 [64,48]，
+K 分成 [32,16,32]，追踪最后一个输出块，展示线程分工和双缓冲。
+```
+
+也可以让 note 在学习笔记中配图。独立运行需要 NumPy、Matplotlib、Pillow 和中文字体（如微软雅黑或 Noto Sans CJK SC）。仅使用原有笔记功能时无需安装绘图依赖。内置 32 个[案例](skills/note-draw/references/atlas.md)，可直接编辑 Python 和组合组件。GPU 图基于 CPU 计算的教学示例。
+
+```powershell
+python -m pip install -r skills/note-draw/scripts/requirements.txt
+python -B -X utf8 skills/note-draw/scripts/draw.py gpu01 --out figures/gemm
+python -B -X utf8 skills/note-draw/scripts/draw.py ai04 --out figures/flash --proof figures/flash/proof
+```
+
+[绘图验收与复现](docs/note-draw.md)
 
 ### 笔记写到哪里？
 
@@ -157,16 +175,16 @@ python -B -X utf8 $tool $model --module model.layers.0.mlp --tree --mermaid
 
 | 目录 | 内容 |
 |---|---|
-| [skills/](skills/) | 三个技能及其工作流、模板、规则和工具 |
+| [skills/](skills/) | 四个技能及其工作流、模板、规则和工具 |
 | [scripts/](scripts/) | 用户级技能安装和版本检查脚本 |
 | [tests/](tests/) | 自动化测试、轻量样本与行为验收用例 |
 | [docs/](docs/) | 设计方案、示例和项目视觉素材 |
 | [changelog/](changelog/) | 技能版本记录及更新清单 |
 
-推荐 Python 3.11+。笔记校验需要 PyYAML，完整测试还需要 PyTorch。已有兼容环境时可直接运行测试。
+推荐 Python 3.11+。笔记校验需要 PyYAML，完整测试还需要 PyTorch、绘图依赖和中文字体。已有兼容环境时可直接运行测试。
 
 ```powershell
-python -m pip install -r skills/note/scripts/requirements.txt
+python -m pip install -r skills/note/scripts/requirements.txt -r skills/note-draw/scripts/requirements.txt
 # 按需安装模型分析与交互查看依赖
 python -m pip install -r skills/note/scripts/requirements-model.txt
 python -B -X utf8 scripts/check_note_release.py

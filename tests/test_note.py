@@ -78,6 +78,26 @@ updated: 2026-12-28
         path.write_text(head+'# '+raw, encoding='utf8')
         return Namespace(note=path, template=template, background=background, outline=None)
 
+    def test_embedded_drawing(self):
+        # A confirmed asset scope with a non-ASCII slug. The helper must never edit the note.
+        a = self.sample(NOTE/'outlines/algo-src.md')
+        initial = a.note.read_bytes()
+        dest = self.path / 'assets/src/矩阵乘法'
+        cmd = [sys.executable, '-B', '-X', 'utf8', str(NOTE.parent/'note-draw/scripts/draw.py'),
+               'la02', '--out', str(dest), '--prefix', 'fig-2-', '--formats', 'svg',
+               '--relative-to', str(a.note), '--proof', str(self.path / '.cache')]
+        result = subprocess.run(cmd, check=True, capture_output=True, encoding='utf8')
+        self.assertEqual(initial, a.note.read_bytes())
+        self.assertEqual(len(result.stdout.splitlines()), 2)
+        self.assertEqual(len(list(dest.glob('*.svg'))), 2)
+        self.assertEqual(len(list((self.path/'.cache').glob('*.png'))), 2)
+        with a.note.open('a', encoding='utf8') as file:
+            file.write('\n'+result.stdout+'\n> **图 2 说明** 分块乘法示例。\n')
+        self.assertEqual(validate(a), [])
+        self.assertNotEqual(subprocess.run(cmd, capture_output=True).returncode, 0)
+        next(dest.glob('*.svg')).unlink()
+        self.assertTrue(any('Missing link' in error for error in validate(a)))
+
     def test_templates(self):
         for stem, count in [('ai-src',7),('ai-paper',7),('algo-src',8),('algo-paper',10)]:
             t = NOTE/'outlines'/(stem+'.md')

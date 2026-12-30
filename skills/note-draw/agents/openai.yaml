@@ -1,0 +1,4 @@
+interface:
+  display_name: "Note Draw"
+  short_description: "绘制计算几何、矩阵算法与 GPU 工程实现的静态原理图"
+  default_prompt: "使用 $note-draw 绘制算法静态原理图，并检查计算与标注。"

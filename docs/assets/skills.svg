@@ -3,6 +3,6 @@
   <path d="M62 0h80q6 0 6 6v13q0 6-6 6H62Z" fill="#60edd0"/>
   <g font-family="monospace" font-weight="bold" font-size="12" text-anchor="middle">
     <text fill="white" x="31" y="17">AGENT</text>
-    <text fill="#102038" x="105" y="17">3 SKILLS</text>
+    <text fill="#102038" x="105" y="17">4 SKILLS</text>
   </g>
 </svg>
