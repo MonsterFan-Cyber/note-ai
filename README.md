@@ -19,7 +19,7 @@
   <a href="docs/note-ai-skills-plan.md">设计文档</a>
 </p>
 
-**先写笔记，再围绕笔记讨论，最后把新的理解补回笔记。** **note-ai** 将论文、文档和源码整理成结构化学习笔记，供你逐节阅读、提问、回查依据和持续完善，覆盖 AI 模型、传统数据结构和算法、GPU/NPU/TPU 等加速器算子，以及操作系统、推理服务与调度器等系统与调度。
+**先写笔记（自动绘制原理图），再围绕笔记讨论，最后把新的理解补回笔记和图片。** **note-ai** 将论文、文档和源码整理成结构化学习笔记，供你逐节阅读、提问、回查依据和持续完善，覆盖 AI 模型、传统数据结构和算法、GPU/NPU/TPU 等加速器算子，以及操作系统、推理服务与调度器等系统与调度。
 
 `note` 当前版本为 `0.17.1`。
 
@@ -152,6 +152,26 @@ done
 
 只需局部补图时，由 `note-reading` 在差异预览中列出图注、相对链接及资产范围，获准后交给 `note-draw` 生成。固定标题区域用正文补充。整体重写、另写独立笔记或拆篇由 `note` 重新组织大纲。
 
+### 效果预览
+
+<!-- `note-draw` 用 Matplotlib/NumPy 生成静态算法原理图，并为工程图配套独立伪代码。下面都是真实产出（压缩缩略图）。
+
+![覆盖 32 个主题的图集](docs/showcase/contact-sheet.jpg)
+
+*总览：一张图覆盖线性代数、数值方法、计算几何、GPU 分块、AI 算子、数据结构等 32 个主题。* -->
+
+| 线性代数 | 数值方法 | 计算几何 |
+|:---:|:---:|:---:|
+| ![线性代数分块](docs/showcase/featured-la03-01.jpg) | ![数值积分](docs/showcase/featured-nm03-01.jpg) | ![Delaunay](docs/showcase/featured-cg03-01.jpg) |
+| 分块与循环顺序 | 数值积分 | Delaunay/Voronoi |
+
+| GPU 分块 | AI 算子 | 数据结构 |
+|:---:|:---:|:---:|
+| ![GEMM](docs/showcase/featured-gpu01-01.jpg) | ![FlashAttention](docs/showcase/featured-eng-overview.jpg) | ![KD 树](docs/showcase/featured-ds01-01.jpg) |
+| GEMM 分块与遍历 | FlashAttention 矩阵原理图 | KD 树 |
+
+想看一篇完整的成品笔记（图 + 图注 + 独立伪代码），见 [FlashAttention 笔记样例](docs/showcase/flash-attention-note.md)。
+
 ### 绘制算法原理图
 
 ```text
@@ -173,9 +193,21 @@ python -B -X utf8 $draw ai04 --out "$project/figures/flash" --proof "$project/.c
 
 例如“绘制工程 FlashAttention 原理图”，默认交付对齐矩阵与循环主图、必要的存储图，以及编号对应的独立 `pseudocode.md`。可运行的[工程案例](skills/note-draw/examples/engineering/flash_attention.py)及其[参数范围](skills/note-draw/examples/engineering/README.md)用于复现这种交付方式；实际内核按用户材料改绘。
 
+### 围绕已有笔记补原理图
+
+笔记已经存在、只想局部补一张原理图时，不必重写整篇：
+
+1. 由 `note-reading` 在差异预览中列出要补的图号、图注、相对链接和资产范围，确认后再动手。
+2. 由 `note-draw` 生成图片，写入该笔记的 `.note/assets/figures/<slug>/`（校样放 `.note/.cache/figures/<slug>/`），只回填图片链接与图注，不改写笔记正文和固定标题。
+3. 图、图注与独立伪代码嵌在一篇笔记里的成品效果，见 [FlashAttention 笔记样例](docs/showcase/flash-attention-note.md)。
+
+```text
+这篇笔记第 4.3 节缺一张矩阵分块原理图，帮我补一张，图号沿用 4-2。
+```
+
 ### 笔记写到哪里？
 
-默认写入被分析项目的 `.note/`。AI 源码的一个学习主题可在单篇展开 1–3 个紧密相关的子模块，各用 4.3 节下一个四级标题。大型仓库或模块可按职责和数据流拆成多篇，放在 `.note/src/` 下的项目或主题目录中，通过 [总览](skills/note/outlines/repo-overview.md) 连接直达笔记和子系统索引。确认目录树和各篇大纲后开始写入。
+默认写入被分析项目的 `.note/`。源码的一个学习主题可在单篇展开 1–3 个紧密相关的子模块，各用 4.3 节下一个四级标题。大型仓库或模块可按职责和数据流拆成多篇，放在 `.note/src/` 下的项目或主题目录中，通过 [总览](skills/note/outlines/repo-overview.md) 连接直达笔记和子系统索引。确认目录树和各篇大纲后开始写入。
 
 | 材料 | AI | 传统算法 | 加速器算子 | 系统与调度 | 默认目录 |
 |---|---|---|---|---|---|
@@ -207,7 +239,7 @@ python -B -X utf8 $tool $model --config --json
 python -B -X utf8 $tool $model --module model.layers.0.mlp --tree --mermaid
 ```
 
-[工具手册](skills/note/references/tools.md) · [架构笔记示例](docs/examples/smollm2-architecture.md) · [图表规则](skills/note/rules/diagrams.md) · [公式写作与校验](skills/note/rules/writing.md)
+[工具手册](skills/note/references/tools.md) · · [图表规则](skills/note/rules/diagrams.md) · [公式写作与校验](skills/note/rules/writing.md)
 
 <a id="dev"></a>
 ## 开发与测试
